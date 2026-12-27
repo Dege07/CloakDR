@@ -1214,20 +1214,28 @@ body {
             <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Fonte de Áudio</h3>
             <p class="section-desc">Escolha entre White Script gerado ou áudio de fundo personalizado</p>
             <div class="option-cards">
-              <div class="option-card selected" onclick="selectOption(this,'audio-source')"><div class="card-label">White Script</div><div class="card-desc">Script gerado automaticamente em um idioma e nicho à sua escolha</div></div>
-              <div class="option-card" onclick="selectOption(this,'audio-source')"><div class="card-label">Áudio de Fundo</div><div class="card-desc">Carregue seu próprio arquivo de áudio (MP3, WAV)</div></div>
-              <div class="option-card" onclick="selectOption(this,'audio-source')"><div class="card-label">Sem áudio</div><div class="card-desc">Processa o vídeo sem adicionar áudio</div></div>
+              <div class="option-card selected" onclick="selectAudioSource(this,'ws')"><div class="card-label">White Script</div><div class="card-desc">Script gerado automaticamente em um idioma e nicho à sua escolha</div></div>
+              <div class="option-card" onclick="selectAudioSource(this,'bg')"><div class="card-label">Áudio de Fundo</div><div class="card-desc">Carregue seu próprio arquivo de áudio (MP3, WAV)</div></div>
+              <div class="option-card" onclick="selectAudioSource(this,'none')"><div class="card-label">Sem áudio</div><div class="card-desc">Processa o vídeo sem adicionar áudio</div></div>
             </div>
           </div>
-          <div class="review-card">
+          <!-- White Script Options -->
+          <div id="ws-panel" class="review-card">
             <h3 style="cursor:pointer" onclick="document.getElementById('ws-details').classList.toggle('hidden')">Opções do White Script <span style="float:right">▾</span></h3>
             <div id="ws-details">
               <div style="margin-bottom:12px">
                 <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600">Selecione o White Script</label>
-                <select class="ws-select" id="ws-niche" style="width:100%">
+                <select class="ws-select" id="ws-niche" style="width:100%" onchange="onWsNicheChange()">
                   <option value="">Escolha um script...</option>
-                  <option>Personalizado (Gerar voz com IA)</option><option>Attract Men</option><option>Attract Women</option><option>Back Pain / Knee Pain</option><option>Diabetes</option><option>Erectile Dysfunction</option><option>Make Money</option><option>Rejuvenation</option><option>Spirituality/Law of Attraction</option><option>Vision</option><option>Weight Loss</option>
+                  <option value="custom">Personalizado (Gerar voz com IA)</option>
+                  <option>Attract Men</option><option>Attract Women</option><option>Back Pain / Knee Pain</option><option>Diabetes</option><option>Erectile Dysfunction</option><option>Make Money</option><option>Rejuvenation</option><option>Spirituality/Law of Attraction</option><option>Vision</option><option>Weight Loss</option>
                 </select>
+              </div>
+              <!-- Custom text area (shown when Personalizado selected) -->
+              <div id="ws-custom-text" class="hidden" style="margin-bottom:12px">
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600">Texto da narração</label>
+                <textarea id="ws-custom-textarea" placeholder="Digite o texto que será narrado no vídeo..." maxlength="1000" style="width:100%;min-height:100px;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-sm);padding:12px;color:var(--text-body);font-size:13px;resize:vertical;font-family:inherit" oninput="document.getElementById('ws-char-count').textContent=this.value.length+'/1000'"></textarea>
+                <div id="ws-char-count" style="text-align:right;font-size:11px;color:var(--text-muted);margin-top:4px">0/1000</div>
               </div>
               <div>
                 <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:8px;font-weight:600">Idioma</label>
@@ -1242,12 +1250,39 @@ body {
               </div>
             </div>
           </div>
-          <div class="option-group" style="margin-top:16px">
-            <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Proteções de áudio</h3>
-            <p class="section-desc">Atuam no som do vídeo.</p>
-            <div style="display:flex;gap:12px">
-              <div style="flex:1;padding:16px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--accent);display:flex;align-items:center;gap:12px"><span class="ico ico-audio" style="color:var(--accent)"></span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Camuflagem de Áudio</div><div class="toggle-desc">Confunde transcrição automática</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
-              <div style="flex:1;padding:16px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;align-items:center;gap:12px"><span class="ico ico-sm ico-zap" style="color:var(--accent)"></span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Encriptação de Áudio</div><div class="toggle-desc">Encripta áudio imperceptivelmente</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <!-- Background Audio Upload -->
+          <div id="bg-audio-panel" class="hidden" style="margin-bottom:16px">
+            <div class="review-card">
+              <h3 style="font-size:16px;font-weight:700;margin-bottom:12px">Arquivo de áudio de fundo</h3>
+              <div id="bg-audio-drop" style="border:2px dashed var(--border);border-radius:var(--radius);padding:32px 20px;text-align:center;cursor:pointer;transition:border-color .2s" onclick="document.getElementById('bg-audio-input').click()" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+                <input type="file" id="bg-audio-input" accept=".mp3,.wav" style="display:none" onchange="onBgAudioSelect(this)">
+                <span class="ico ico-audio" style="font-size:28px;color:var(--accent);display:block;margin-bottom:8px"></span>
+                <div style="font-size:14px;font-weight:600;margin-bottom:4px">Selecione um arquivo de áudio (MP3, WAV)</div>
+                <div style="font-size:12px;color:var(--text-muted)">Arraste ou clique para selecionar</div>
+              </div>
+              <div id="bg-audio-file" class="hidden" style="margin-top:12px;padding:12px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--accent);display:flex;align-items:center;gap:12px">
+                <span class="ico ico-audio" style="color:var(--accent)"></span>
+                <div style="flex:1"><div id="bg-audio-name" style="font-size:13px;font-weight:600"></div><div id="bg-audio-size" style="font-size:11px;color:var(--text-muted)"></div></div>
+                <button onclick="removeBgAudio()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:16px">✕</button>
+              </div>
+            </div>
+          </div>
+          <!-- Sem áudio info -->
+          <div id="no-audio-panel" class="hidden" style="margin-bottom:16px">
+            <div style="padding:16px;background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);text-align:center;color:var(--text-muted)">
+              <span class="ico ico-audio" style="font-size:24px;display:block;margin-bottom:8px;opacity:0.4"></span>
+              <div style="font-size:13px">O vídeo será processado sem camada de áudio adicional.</div>
+            </div>
+          </div>
+          <!-- Recursos de Proteção (4 toggles) -->
+          <div id="audio-protection-section" class="option-group" style="margin-top:16px">
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Recursos de Proteção</h3>
+            <p class="section-desc">Escolha quais recursos ativar para este upload</p>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+              <div style="padding:16px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--accent);display:flex;align-items:center;gap:12px"><span class="ico ico-audio" style="color:var(--accent)"></span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Camuflagem de Áudio</div><div class="toggle-desc">Confunde transcrição automática</div></div><button class="toggle on" id="prot-audio-cam" onclick="this.classList.toggle('on')"></button></div>
+              <div style="padding:16px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;align-items:center;gap:12px"><span class="ico ico-sm ico-compress" style="color:var(--accent)"></span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Compressão de Vídeo</div><div class="toggle-desc">Comprime usando H.264/H.265</div></div><button class="toggle" id="prot-compress" onclick="this.classList.toggle('on')"></button></div>
+              <div style="padding:16px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;align-items:center;gap:12px"><span class="ico ico-sm ico-eraser" style="color:var(--accent)"></span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Limpeza de Metadados</div><div class="toggle-desc">Remove EXIF e metadados sensíveis</div></div><button class="toggle" id="prot-metadata" onclick="this.classList.toggle('on')"></button></div>
+              <div style="padding:16px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;align-items:center;gap:12px"><span class="ico ico-sm ico-zap" style="color:var(--accent)"></span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Encriptação de Áudio</div><div class="toggle-desc">Encripta áudio imperceptivelmente</div></div><button class="toggle" id="prot-audio-enc" onclick="this.classList.toggle('on')"></button></div>
             </div>
           </div>
         </div>
@@ -2035,7 +2070,7 @@ let activePage = 'video';
 
 const currentUser = ALLOWED_EMAIL;
 const isUnlimited = true;
-const state = { step: 1, files: [], disguise: null, credits: isUnlimited ? Infinity : 100, level: 'Sutil', audioOn: false };
+const state = { step: 1, files: [], disguise: null, credits: isUnlimited ? Infinity : 100, level: 'Sutil', audioOn: false, audioSource: 'ws' };
 const imgState = { step: 1, files: [], level: 'Original', format: 'PNG' };
 
 const IMG_LEVEL_DESCS = {
@@ -2167,6 +2202,34 @@ function toggleAudio() {
 function selectOption(el) { el.parentElement.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); }
 function selectLang(el) { document.querySelectorAll('#lang-grid .option-card').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); }
 
+function selectAudioSource(el, src) {
+  el.parentElement.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('ws-panel').classList.toggle('hidden', src !== 'ws');
+  document.getElementById('bg-audio-panel').classList.toggle('hidden', src !== 'bg');
+  document.getElementById('no-audio-panel').classList.toggle('hidden', src !== 'none');
+  document.getElementById('audio-protection-section').classList.toggle('hidden', src === 'none');
+  state.audioSource = src;
+  updateBottomBar();
+}
+function onWsNicheChange() {
+  const sel = document.getElementById('ws-niche');
+  document.getElementById('ws-custom-text').classList.toggle('hidden', sel.value !== 'custom');
+}
+function onBgAudioSelect(input) {
+  if (!input.files || !input.files[0]) return;
+  const f = input.files[0];
+  document.getElementById('bg-audio-name').textContent = f.name;
+  document.getElementById('bg-audio-size').textContent = (f.size / 1024 / 1024).toFixed(2) + ' MB';
+  document.getElementById('bg-audio-file').classList.remove('hidden');
+  document.getElementById('bg-audio-drop').style.display = 'none';
+}
+function removeBgAudio() {
+  document.getElementById('bg-audio-input').value = '';
+  document.getElementById('bg-audio-file').classList.add('hidden');
+  document.getElementById('bg-audio-drop').style.display = '';
+}
+
 function goToStep(n) {
   if (n > 1 && state.files.length === 0) return;
   if (n > state.step + 1) return;
@@ -2207,14 +2270,24 @@ function updateVideoReview() {
   document.getElementById('rev-audio-status').style.color = state.audioOn ? 'var(--green)' : 'var(--text-muted)';
   if (state.audioOn) {
     const srcEl = document.querySelector('#audio-options .option-cards .option-card.selected .card-label');
-    document.getElementById('rev-audio-source').textContent = srcEl ? srcEl.textContent : 'White Script';
-    const niche = document.getElementById('ws-niche');
-    document.getElementById('rev-ws').textContent = niche ? niche.value || '—' : '—';
-    const langEl = document.querySelector('#lang-grid .option-card.selected div div');
-    document.getElementById('rev-lang').textContent = langEl ? langEl.textContent : 'Português';
-    document.getElementById('rev-audio-cam').textContent = 'Sim';
-    document.getElementById('rev-audio-cam').style.color = 'var(--green)';
-    document.getElementById('rev-audio-enc').textContent = 'Não';
+    const srcName = srcEl ? srcEl.textContent : 'White Script';
+    document.getElementById('rev-audio-source').textContent = srcName;
+    if (state.audioSource === 'ws') {
+      const niche = document.getElementById('ws-niche');
+      const nicheVal = niche ? niche.value : '';
+      document.getElementById('rev-ws').textContent = nicheVal === 'custom' ? 'Personalizado (IA)' : (nicheVal || '—');
+      const langEl = document.querySelector('#lang-grid .option-card.selected div div');
+      document.getElementById('rev-lang').textContent = langEl ? langEl.textContent : 'Português';
+    } else {
+      document.getElementById('rev-ws').textContent = '—';
+      document.getElementById('rev-lang').textContent = '—';
+    }
+    const camEl = document.getElementById('prot-audio-cam');
+    const encEl = document.getElementById('prot-audio-enc');
+    document.getElementById('rev-audio-cam').textContent = camEl && camEl.classList.contains('on') ? 'Sim' : 'Não';
+    document.getElementById('rev-audio-cam').style.color = camEl && camEl.classList.contains('on') ? 'var(--green)' : 'var(--text-muted)';
+    document.getElementById('rev-audio-enc').textContent = encEl && encEl.classList.contains('on') ? 'Sim' : 'Não';
+    document.getElementById('rev-audio-enc').style.color = encEl && encEl.classList.contains('on') ? 'var(--green)' : 'var(--text-muted)';
   } else {
     ['rev-audio-source','rev-ws','rev-lang','rev-audio-cam','rev-audio-enc'].forEach(id => document.getElementById(id).textContent = '—');
   }
@@ -2253,9 +2326,13 @@ function startVideoProcessing() {
       overlay.classList.add('hidden'); bar.style.width = '0%';
       const cost = state.files.length * getCostPerVideo();
       state.credits -= cost; updateCreditsDisplay();
-      state.files = []; state.disguise = null; state.step = 1; state.audioOn = false;
+      state.files = []; state.disguise = null; state.step = 1; state.audioOn = false; state.audioSource = 'ws';
       document.getElementById('audio-toggle').classList.remove('on');
       document.getElementById('audio-options').classList.add('hidden');
+      document.getElementById('ws-panel').classList.remove('hidden');
+      document.getElementById('bg-audio-panel').classList.add('hidden');
+      document.getElementById('no-audio-panel').classList.add('hidden');
+      document.getElementById('ws-custom-text').classList.add('hidden');
       renderFiles(); renderDisguise(); showVideoPanel(); updateBottomBar();
       alert('Vídeos processados com sucesso! Os arquivos camuflados estão disponíveis em Meus Arquivos.');
     }, 800); }
