@@ -296,33 +296,60 @@ body {
 
 /* ═══════ SIDEBAR ═══════ */
 .sidebar {
-  width: 260px; min-width: 260px; display: flex; flex-direction: column; overflow-y: auto;
-  transition: transform 0.4s cubic-bezier(0.4,0,0.2,1); position: relative; z-index: 2;
-  background: linear-gradient(180deg, rgba(0,255,136,0.03) 0%, var(--bg-sidebar) 30%, var(--bg-sidebar) 100%);
-  border-right: 1px solid var(--border);
-  will-change: transform;
+  --soft: cubic-bezier(.2,.9,.25,1);
+  --open-ease: cubic-bezier(.25,.9,.25,1);
+  width: 72px; min-width: 72px; display: flex; flex-direction: column;
+  position: relative; z-index: 40; overflow: visible;
+  background: transparent;
 }
 .sidebar::after {
   content: ''; position: absolute; top: 0; right: 0; width: 1px; height: 100%;
   background: linear-gradient(180deg, rgba(0,255,136,0.2), transparent 40%, transparent 60%, rgba(0,255,136,0.1));
+  pointer-events: none; z-index: 1;
+}
+.sidebar.expanded .sidebar-shade { opacity: 1; transform: none; }
+.sidebar.closed { width: 0; min-width: 0; overflow: hidden; }
+
+.sidebar-inner {
+  width: 260px; height: 100%; display: flex; flex-direction: column;
+  clip-path: inset(0 188px 0 0); transition: clip-path 0.34s var(--open-ease);
+  overflow-y: auto; overflow-x: hidden; position: relative;
+  background: linear-gradient(180deg, rgba(0,255,136,0.03) 0%, var(--bg-sidebar) 30%, var(--bg-sidebar) 100%);
+  border-right: 1px solid var(--border);
+}
+.sidebar.expanded .sidebar-inner { clip-path: inset(0); }
+
+.sidebar-shade {
+  position: absolute; inset: 0; width: 260px;
+  background: var(--bg-sidebar);
+  box-shadow: 1px 0 0 rgba(0,255,136,0.1), 20px 0 50px 4px rgba(0,20,10,0.6);
+  opacity: 0; transform: translateX(-188px);
+  transition: transform 0.34s var(--open-ease), opacity 0.2s;
   pointer-events: none;
 }
-.sidebar.closed { transform: translateX(-260px); min-width: 0; width: 0; }
 
 .sidebar-logo {
-  display: flex; align-items: center; gap: 14px; padding: 24px 20px 20px;
+  display: flex; align-items: center; gap: 14px; padding: 24px 16px 20px;
   font-weight: 900; font-size: 20px; letter-spacing: -0.5px;
   background: linear-gradient(90deg, transparent, rgba(0,255,136,0.04), transparent);
   background-size: 200% 100%; animation: shimmer 5s ease infinite;
+  white-space: nowrap; flex-shrink: 0;
 }
-.sidebar-logo svg { width: 34px; height: 38px; filter: drop-shadow(0 0 14px rgba(0,255,136,0.6)) drop-shadow(0 0 4px rgba(0,255,136,0.3)); flex-shrink: 0; }
+.sidebar-logo svg {
+  width: 34px; height: 38px; flex-shrink: 0;
+  filter: drop-shadow(0 0 14px rgba(0,255,136,0.6)) drop-shadow(0 0 4px rgba(0,255,136,0.3));
+  transition: transform 0.3s var(--soft);
+}
+.sidebar-logo:hover svg { transform: translateY(-2px) rotate(-6deg) scale(1.06); }
 .sidebar-logo .logo-text {
   background: linear-gradient(180deg, #00ff88 0%, #00ffcc 40%, #00ff88 60%, #00e676 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   background-clip: text; text-shadow: none;
   filter: drop-shadow(0 0 10px rgba(0,255,136,0.4));
   animation: logoFlicker 4s ease-in-out infinite;
+  opacity: 0; transition: opacity 0.16s, transform 0.28s var(--soft);
 }
+.sidebar.expanded .sidebar-logo .logo-text { opacity: 1; transition-delay: 45ms; }
 @keyframes logoFlicker {
   0%,100% { opacity:1; filter: drop-shadow(0 0 10px rgba(0,255,136,0.4)); }
   5% { opacity:0.85; filter: drop-shadow(0 0 2px rgba(0,255,136,0.2)); }
@@ -333,22 +360,41 @@ body {
   94% { opacity:1; filter: drop-shadow(0 0 16px rgba(0,255,136,0.7)); }
 }
 
-.module-tabs { display: flex; gap: 3px; padding: 0 12px 16px; }
+.sidebar-pin {
+  position: absolute; top: 20px; right: 8px; width: 30px; height: 30px;
+  display: grid; place-items: center; cursor: pointer;
+  color: var(--text-muted); border: none; background: none; border-radius: 6px;
+  transition: color 0.16s, background 0.16s;
+  opacity: 0; pointer-events: none; z-index: 5;
+}
+.sidebar.expanded .sidebar-pin { opacity: 1; pointer-events: auto; transition-delay: 0.2s; }
+.sidebar-pin:hover { color: var(--accent); background: rgba(0,255,136,0.06); }
+.sidebar-pin svg { width: 16px; height: 16px; transition: transform 0.3s var(--soft); }
+.sidebar-pin:hover svg { transform: scale(1.18); }
+.sidebar.pinned .sidebar-pin { color: var(--accent); }
+.sidebar.pinned .sidebar-pin svg { transform: rotate(45deg); }
+
+.module-tabs { display: flex; gap: 3px; padding: 0 12px 16px; white-space: nowrap; flex-shrink: 0; }
 .module-tab {
   flex: 1; padding: 9px 4px; font-size: 11px; font-weight: 700; text-align: center;
   border-radius: var(--radius-sm); cursor: pointer; color: var(--text-muted);
   background: transparent; border: 1px solid transparent;
   transition: all 0.25s cubic-bezier(0.4,0,0.2,1); position: relative; letter-spacing: 0.3px;
 }
+.module-tab .tab-label { opacity: 0; transition: opacity 0.16s; }
+.sidebar.expanded .module-tab .tab-label { opacity: 1; transition-delay: 60ms; }
 .module-tab.active { color: var(--accent); background: var(--accent-soft); border-color: rgba(0,255,136,0.12); }
 .module-tab:hover:not(.active) { color: var(--text-secondary); background: rgba(255,255,255,0.02); }
-.module-tab .lock { font-size: 8px; position: absolute; top: 3px; right: 6px; color: var(--orange); }
+.module-tab .lock { font-size: 8px; position: absolute; top: 3px; right: 6px; color: var(--orange); opacity: 0; transition: opacity 0.16s; }
+.sidebar.expanded .module-tab .lock { opacity: 1; transition-delay: 80ms; }
 
 .sidebar-section {
   padding: 6px 20px; font-size: 10px; font-weight: 800; letter-spacing: 1.5px;
   text-transform: uppercase; color: var(--text-muted); margin-top: 10px;
-  display: flex; align-items: center; gap: 8px;
+  display: flex; align-items: center; gap: 8px; white-space: nowrap;
+  opacity: 0; transition: opacity 0.16s;
 }
+.sidebar.expanded .sidebar-section { opacity: 1; transition-delay: 50ms; }
 .sidebar-section::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
 
 .sidebar-nav { list-style: none; padding: 4px 10px; }
@@ -357,10 +403,33 @@ body {
   border-radius: var(--radius-sm); font-size: 13.5px; font-weight: 500;
   color: var(--text-secondary); text-decoration: none; cursor: pointer;
   border: none; background: none; width: 100%; text-align: left;
-  transition: all 0.25s cubic-bezier(0.4,0,0.2,1); position: relative;
+  transition: color 0.16s, background 0.2s, transform 0.28s var(--soft);
+  position: relative; white-space: nowrap;
 }
+.sidebar-nav li a .ico, .sidebar-nav li button .ico {
+  flex-shrink: 0; transition: color 0.16s, transform 0.3s var(--soft);
+}
+.sidebar-nav li a:hover .ico, .sidebar-nav li button:hover .ico {
+  color: var(--accent); transform: scale(1.15);
+}
+.sidebar-nav li a .nav-text, .sidebar-nav li button .nav-text {
+  opacity: 0; transition: opacity 0.16s, transform 0.28s var(--soft); transform: translateX(0);
+}
+.sidebar.expanded .sidebar-nav li a .nav-text,
+.sidebar.expanded .sidebar-nav li button .nav-text {
+  opacity: 1;
+}
+.sidebar-nav li:nth-child(1) .nav-text { transition-delay: calc(55ms); }
+.sidebar-nav li:nth-child(2) .nav-text { transition-delay: calc(64ms); }
+.sidebar-nav li:nth-child(3) .nav-text { transition-delay: calc(73ms); }
+.sidebar-nav li:nth-child(4) .nav-text { transition-delay: calc(82ms); }
+.sidebar-nav li:nth-child(5) .nav-text { transition-delay: calc(91ms); }
+
 .sidebar-nav li a:hover, .sidebar-nav li button:hover {
-  background: rgba(0,255,136,0.04); color: var(--text-primary); transform: translateX(4px);
+  background: rgba(0,255,136,0.04); color: var(--text-primary);
+}
+.sidebar-nav li a:hover .nav-text, .sidebar-nav li button:hover .nav-text {
+  transform: translateX(5px);
 }
 .sidebar-nav li a.active, .sidebar-nav li button.active {
   background: linear-gradient(90deg, rgba(0,255,136,0.1), rgba(0,255,136,0.03));
@@ -368,9 +437,11 @@ body {
   border-left: 3px solid var(--accent);
   box-shadow: inset 0 0 20px rgba(0,255,136,0.03);
 }
-.sidebar-nav li .icon { width: 20px; text-align: center; font-size: 16px; opacity: 0.8; }
+.sidebar-nav li a.active .ico, .sidebar-nav li button.active .ico { color: var(--accent); }
 
-.sidebar-footer { margin-top: auto; padding: 16px; border-top: 1px solid var(--border); }
+@keyframes nx-draw { from { stroke-dashoffset: 60; } to { stroke-dashoffset: 0; } }
+
+.sidebar-footer { margin-top: auto; padding: 16px; border-top: 1px solid var(--border); flex-shrink: 0; }
 .credit-box {
   background: linear-gradient(135deg, rgba(0,255,136,0.04), rgba(0,204,106,0.02));
   border-radius: var(--radius); padding: 16px;
@@ -381,7 +452,7 @@ body {
   background: radial-gradient(circle, rgba(0,255,136,0.05), transparent 70%);
   pointer-events: none;
 }
-.credit-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; }
+.credit-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; white-space: nowrap; }
 .credit-value {
   font-size: 28px; font-weight: 900; margin: 6px 0 10px;
   background: linear-gradient(135deg, #00ff88, #00ffcc, #00e676);
@@ -389,7 +460,7 @@ body {
 }
 .credit-bar { height: 4px; border-radius: 3px; background: rgba(255,255,255,0.06); }
 .credit-bar-fill { height: 100%; border-radius: 3px; background: var(--accent-gradient); width: 0%; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
-.req-row { display: flex; justify-content: space-between; margin-top: 10px; font-size: 11px; color: var(--text-muted); }
+.req-row { display: flex; justify-content: space-between; margin-top: 10px; font-size: 11px; color: var(--text-muted); white-space: nowrap; }
 
 /* ═══════ MAIN AREA ═══════ */
 .main-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
@@ -926,7 +997,12 @@ body {
 </div>
 
 <!-- Sidebar -->
-<aside class="sidebar" id="sidebar">
+<aside class="sidebar" id="sidebar" onmouseenter="sidebarOpen()" onmouseleave="sidebarClose()">
+  <div class="sidebar-shade"></div>
+  <button class="sidebar-pin" onclick="sidebarTogglePin()" title="Travar menu aberto">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v10M5 12l7 10 7-10"/></svg>
+  </button>
+  <div class="sidebar-inner">
   <div class="sidebar-logo">
     <svg viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg">
       <defs>
@@ -986,49 +1062,49 @@ body {
     <span class="logo-text">CloakDR</span>
   </div>
   <div class="module-tabs">
-    <button class="module-tab active" onclick="switchModule('studio',this)">Studio</button>
-    <button class="module-tab" onclick="switchModule('meta',this)">Meta<span class="lock"><span class="ico ico-sm ico-lock"></span></span></button>
-    <button class="module-tab" onclick="switchModule('tiktok',this)">TikTok<span class="lock"><span class="ico ico-sm ico-lock"></span></span></button>
-    <button class="module-tab" onclick="switchModule('cloaker',this)">Cloaker</button>
+    <button class="module-tab active" onclick="switchModule('studio',this)"><span class="tab-label">Studio</span></button>
+    <button class="module-tab" onclick="switchModule('meta',this)"><span class="tab-label">Meta</span><span class="lock"><span class="ico ico-sm ico-lock"></span></span></button>
+    <button class="module-tab" onclick="switchModule('tiktok',this)"><span class="tab-label">TikTok</span><span class="lock"><span class="ico ico-sm ico-lock"></span></span></button>
+    <button class="module-tab" onclick="switchModule('cloaker',this)"><span class="tab-label">Cloaker</span></button>
   </div>
   <!-- Studio sidebar -->
   <div id="sidebar-studio">
     <div class="sidebar-section">Camuflagem</div>
     <ul class="sidebar-nav" id="nav-camo">
-      <li><a href="#" onclick="navigateTo('audio',event)"><span class="ico ico-audio"></span> Camuflagem de Áudio</a></li>
-      <li><a href="#" class="active" id="nav-video" onclick="navigateTo('video',event)"><span class="ico ico-video"></span> Camuflagem de Vídeo</a></li>
-      <li><a href="#" id="nav-image" onclick="navigateTo('image',event)"><span class="ico ico-image"></span> Camuflagem de Imagem</a></li>
-      <li><a href="#" id="nav-text" onclick="navigateTo('text',event)"><span class="ico ico-text"></span> Camuflagem de Texto</a></li>
+      <li><a href="#" onclick="navigateTo('audio',event)"><span class="ico ico-audio"></span> <span class="nav-text">Camuflagem de Áudio</span></a></li>
+      <li><a href="#" class="active" id="nav-video" onclick="navigateTo('video',event)"><span class="ico ico-video"></span> <span class="nav-text">Camuflagem de Vídeo</span></a></li>
+      <li><a href="#" id="nav-image" onclick="navigateTo('image',event)"><span class="ico ico-image"></span> <span class="nav-text">Camuflagem de Imagem</span></a></li>
+      <li><a href="#" id="nav-text" onclick="navigateTo('text',event)"><span class="ico ico-text"></span> <span class="nav-text">Camuflagem de Texto</span></a></li>
     </ul>
     <div class="sidebar-section">Biblioteca</div>
     <ul class="sidebar-nav">
-      <li><a href="#"><span class="ico ico-folder"></span> Meus Arquivos</a></li>
-      <li><a href="#"><span class="ico ico-grid"></span> Catálogo Dinâmico</a></li>
-      <li><a href="#"><span class="ico ico-link"></span> Conectar MCP</a></li>
-      <li><a href="#"><span class="ico ico-plan"></span> Planos</a></li>
-      <li><a href="#"><span class="ico ico-help"></span> Ajuda</a></li>
+      <li><a href="#"><span class="ico ico-folder"></span> <span class="nav-text">Meus Arquivos</span></a></li>
+      <li><a href="#"><span class="ico ico-grid"></span> <span class="nav-text">Catálogo Dinâmico</span></a></li>
+      <li><a href="#"><span class="ico ico-link"></span> <span class="nav-text">Conectar MCP</span></a></li>
+      <li><a href="#"><span class="ico ico-plan"></span> <span class="nav-text">Planos</span></a></li>
+      <li><a href="#"><span class="ico ico-help"></span> <span class="nav-text">Ajuda</span></a></li>
     </ul>
   </div>
   <!-- Cloaker sidebar -->
   <div id="sidebar-cloaker" class="hidden">
     <div class="sidebar-section">Operação</div>
     <ul class="sidebar-nav" id="nav-cloaker">
-      <li><a href="#" class="active" id="nav-clk-dash" onclick="cloakerNav('clk-dashboard',event)"><span class="ico ico-chart"></span> Dashboard</a></li>
-      <li><a href="#" id="nav-clk-camp" onclick="cloakerNav('clk-campaigns',event)"><span class="ico ico-list"></span> Campanhas</a></li>
-      <li><a href="#" id="nav-clk-req" onclick="cloakerNav('clk-requests',event)"><span class="ico ico-inbox"></span> Requisições</a></li>
+      <li><a href="#" class="active" id="nav-clk-dash" onclick="cloakerNav('clk-dashboard',event)"><span class="ico ico-chart"></span> <span class="nav-text">Dashboard</span></a></li>
+      <li><a href="#" id="nav-clk-camp" onclick="cloakerNav('clk-campaigns',event)"><span class="ico ico-list"></span> <span class="nav-text">Campanhas</span></a></li>
+      <li><a href="#" id="nav-clk-req" onclick="cloakerNav('clk-requests',event)"><span class="ico ico-inbox"></span> <span class="nav-text">Requisições</span></a></li>
     </ul>
     <div class="sidebar-section">Análise</div>
     <ul class="sidebar-nav">
-      <li><a href="#" id="nav-clk-reports" onclick="cloakerNav('clk-reports',event)"><span class="ico ico-report"></span> Relatórios</a></li>
+      <li><a href="#" id="nav-clk-reports" onclick="cloakerNav('clk-reports',event)"><span class="ico ico-report"></span> <span class="nav-text">Relatórios</span></a></li>
     </ul>
     <div class="sidebar-section">Estrutura</div>
     <ul class="sidebar-nav">
-      <li><a href="#" id="nav-clk-domains" onclick="cloakerNav('clk-domains',event)"><span class="ico ico-globe"></span> Domínio</a></li>
+      <li><a href="#" id="nav-clk-domains" onclick="cloakerNav('clk-domains',event)"><span class="ico ico-globe"></span> <span class="nav-text">Domínio</span></a></li>
     </ul>
     <ul class="sidebar-nav" style="margin-top:16px">
-      <li><a href="#"><span class="ico ico-link"></span> Conectar MCP</a></li>
-      <li><a href="#"><span class="ico ico-plan"></span> Planos</a></li>
-      <li><a href="#"><span class="ico ico-help"></span> Ajuda</a></li>
+      <li><a href="#"><span class="ico ico-link"></span> <span class="nav-text">Conectar MCP</span></a></li>
+      <li><a href="#"><span class="ico ico-plan"></span> <span class="nav-text">Planos</span></a></li>
+      <li><a href="#"><span class="ico ico-help"></span> <span class="nav-text">Ajuda</span></a></li>
     </ul>
   </div>
   <div class="sidebar-footer">
@@ -1039,6 +1115,7 @@ body {
       <div class="credit-bar"><div class="credit-bar-fill" style="width:0%"></div></div>
     </div>
   </div>
+  </div><!-- /sidebar-inner -->
 </aside>
 
 <!-- Main -->
@@ -1993,6 +2070,19 @@ const IMG_LEVEL_DESCS = {
 let activeModule = 'studio';
 
 function toggleSidebar() { document.getElementById('sidebar').classList.toggle('closed'); }
+function sidebarOpen() {
+  const sb = document.getElementById('sidebar');
+  if (!sb.classList.contains('closed')) sb.classList.add('expanded');
+}
+function sidebarClose() {
+  const sb = document.getElementById('sidebar');
+  if (!sb.classList.contains('pinned')) sb.classList.remove('expanded');
+}
+function sidebarTogglePin() {
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('pinned');
+  if (sb.classList.contains('pinned')) { sb.classList.add('expanded'); }
+}
 
 function switchModule(mod, el) {
   el.parentElement.querySelectorAll('.module-tab').forEach(t => t.classList.remove('active'));
