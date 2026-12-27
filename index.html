@@ -1,0 +1,2006 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CloakDR — Modelo de Funcionalidades</title>
+<meta name="claude:search" content="Protótipo interativo do CloakDR modelando as funcionalidades de camuflagem de vídeo, áudio, imagem e texto. Dashboard com sidebar, wizard de 3 passos, upload de arquivos, níveis de camuflagem, White Script e processamento. Clone funcional da plataforma CloakDR.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg-body: #030806;
+  --bg-sidebar: #060e09;
+  --bg-card: rgba(10,30,18,0.65);
+  --bg-card-solid: #0a1e12;
+  --bg-card-hover: rgba(16,48,28,0.7);
+  --bg-input: rgba(6,18,10,0.8);
+  --bg-glass: rgba(10,30,18,0.4);
+  --border: rgba(0,255,136,0.08);
+  --border-subtle: rgba(255,255,255,0.04);
+  --border-focus: #00ff88;
+  --text-primary: #eaffef;
+  --text-secondary: #7ec9a0;
+  --text-muted: #3d7a56;
+  --accent: #00ff88;
+  --accent-mid: #00cc6a;
+  --accent-soft: rgba(0,255,136,0.08);
+  --accent-glow: rgba(0,255,136,0.25);
+  --accent-gradient: linear-gradient(135deg, #00ff88, #00cc6a, #00e676);
+  --green: #34d399;
+  --green-soft: rgba(52,211,153,0.12);
+  --orange: #ffb347;
+  --orange-soft: rgba(255,179,71,0.1);
+  --red: #ff5555;
+  --red-soft: rgba(255,85,85,0.1);
+  --radius: 14px;
+  --radius-sm: 10px;
+  --radius-lg: 20px;
+  --ff: 'Inter', system-ui, sans-serif;
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.3);
+  --shadow-md: 0 8px 32px rgba(0,0,0,0.4);
+  --shadow-glow: 0 0 40px rgba(0,255,136,0.08);
+  color-scheme: dark;
+}
+
+#matrix-bg {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  z-index: 0; pointer-events: none; opacity: 0.12;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  font-family: var(--ff); background: var(--bg-body); color: var(--text-primary);
+  display: flex; overflow: hidden;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 10% 90%, rgba(0,255,136,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 80% at 85% 10%, rgba(0,204,106,0.04) 0%, transparent 50%),
+    radial-gradient(ellipse 50% 50% at 50% 50%, rgba(0,255,136,0.015) 0%, transparent 70%);
+}
+
+/* ═══════ KEYFRAMES ═══════ */
+@keyframes fadeInUp { from { opacity:0; transform:translateY(20px) } to { opacity:1; transform:translateY(0) } }
+@keyframes fadeIn { from { opacity:0 } to { opacity:1 } }
+@keyframes pulseGlow { 0%,100% { box-shadow:0 0 12px rgba(0,255,136,0.2) } 50% { box-shadow:0 0 28px rgba(0,255,136,0.4), 0 0 56px rgba(0,255,136,0.1) } }
+@keyframes shimmer { 0% { background-position:-200% 0 } 100% { background-position:200% 0 } }
+@keyframes floatSlow { 0%,100% { transform:translate(-50%,-50%) translateY(0) } 50% { transform:translate(-50%,-50%) translateY(-8px) } }
+@keyframes borderPulse { 0%,100% { border-color:rgba(0,255,136,0.08) } 50% { border-color:rgba(0,255,136,0.2) } }
+@keyframes gradientRotate { 0% { --angle:0deg } 100% { --angle:360deg } }
+@keyframes spin { to { transform:rotate(360deg) } }
+@keyframes orbit-spin { to { transform:rotate(360deg) } }
+@keyframes slideInLeft { from { opacity:0; transform:translateX(-12px) } to { opacity:1; transform:translateX(0) } }
+@keyframes scaleIn { from { opacity:0; transform:scale(0.95) } to { opacity:1; transform:scale(1) } }
+@keyframes glowLine { 0% { background-position:0% 50% } 50% { background-position:100% 50% } 100% { background-position:0% 50% } }
+
+/* ═══════ SIDEBAR ═══════ */
+.sidebar {
+  width: 260px; min-width: 260px; display: flex; flex-direction: column; overflow-y: auto;
+  transition: transform 0.4s cubic-bezier(0.4,0,0.2,1); position: relative; z-index: 2;
+  background: linear-gradient(180deg, rgba(0,255,136,0.03) 0%, var(--bg-sidebar) 30%, var(--bg-sidebar) 100%);
+  border-right: 1px solid var(--border);
+  position: relative;
+}
+.sidebar::after {
+  content: ''; position: absolute; top: 0; right: 0; width: 1px; height: 100%;
+  background: linear-gradient(180deg, rgba(0,255,136,0.2), transparent 40%, transparent 60%, rgba(0,255,136,0.1));
+  pointer-events: none;
+}
+.sidebar.closed { transform: translateX(-260px); min-width: 0; width: 0; }
+
+.sidebar-logo {
+  display: flex; align-items: center; gap: 14px; padding: 24px 20px 20px;
+  font-weight: 900; font-size: 20px; letter-spacing: -0.5px;
+  background: linear-gradient(90deg, transparent, rgba(0,255,136,0.04), transparent);
+  background-size: 200% 100%; animation: shimmer 5s ease infinite;
+}
+.sidebar-logo svg { width: 34px; height: 38px; filter: drop-shadow(0 0 14px rgba(0,255,136,0.6)) drop-shadow(0 0 4px rgba(0,255,136,0.3)); flex-shrink: 0; }
+.sidebar-logo .logo-text {
+  background: linear-gradient(180deg, #00ff88 0%, #00ffcc 40%, #00ff88 60%, #00e676 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text; text-shadow: none;
+  filter: drop-shadow(0 0 10px rgba(0,255,136,0.4));
+  animation: logoFlicker 4s ease-in-out infinite;
+}
+@keyframes logoFlicker {
+  0%,100% { opacity:1; filter: drop-shadow(0 0 10px rgba(0,255,136,0.4)); }
+  5% { opacity:0.85; filter: drop-shadow(0 0 2px rgba(0,255,136,0.2)); }
+  6% { opacity:1; filter: drop-shadow(0 0 14px rgba(0,255,136,0.6)); }
+  50% { opacity:1; filter: drop-shadow(0 0 8px rgba(0,255,136,0.3)); }
+  92% { opacity:1; filter: drop-shadow(0 0 10px rgba(0,255,136,0.4)); }
+  93% { opacity:0.9; filter: drop-shadow(0 0 3px rgba(0,255,136,0.15)); }
+  94% { opacity:1; filter: drop-shadow(0 0 16px rgba(0,255,136,0.7)); }
+}
+
+.module-tabs { display: flex; gap: 3px; padding: 0 12px 16px; }
+.module-tab {
+  flex: 1; padding: 9px 4px; font-size: 11px; font-weight: 700; text-align: center;
+  border-radius: var(--radius-sm); cursor: pointer; color: var(--text-muted);
+  background: transparent; border: 1px solid transparent;
+  transition: all 0.25s cubic-bezier(0.4,0,0.2,1); position: relative; letter-spacing: 0.3px;
+}
+.module-tab.active { color: var(--accent); background: var(--accent-soft); border-color: rgba(0,255,136,0.12); }
+.module-tab:hover:not(.active) { color: var(--text-secondary); background: rgba(255,255,255,0.02); }
+.module-tab .lock { font-size: 8px; position: absolute; top: 3px; right: 6px; color: var(--orange); }
+
+.sidebar-section {
+  padding: 6px 20px; font-size: 10px; font-weight: 800; letter-spacing: 1.5px;
+  text-transform: uppercase; color: var(--text-muted); margin-top: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.sidebar-section::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, var(--border), transparent); }
+
+.sidebar-nav { list-style: none; padding: 4px 10px; }
+.sidebar-nav li a, .sidebar-nav li button {
+  display: flex; align-items: center; gap: 12px; padding: 11px 14px;
+  border-radius: var(--radius-sm); font-size: 13.5px; font-weight: 500;
+  color: var(--text-secondary); text-decoration: none; cursor: pointer;
+  border: none; background: none; width: 100%; text-align: left;
+  transition: all 0.25s cubic-bezier(0.4,0,0.2,1); position: relative;
+}
+.sidebar-nav li a:hover, .sidebar-nav li button:hover {
+  background: rgba(0,255,136,0.04); color: var(--text-primary); transform: translateX(4px);
+}
+.sidebar-nav li a.active, .sidebar-nav li button.active {
+  background: linear-gradient(90deg, rgba(0,255,136,0.1), rgba(0,255,136,0.03));
+  color: var(--accent); font-weight: 600;
+  border-left: 3px solid var(--accent);
+  box-shadow: inset 0 0 20px rgba(0,255,136,0.03);
+}
+.sidebar-nav li .icon { width: 20px; text-align: center; font-size: 16px; opacity: 0.8; }
+
+.sidebar-footer { margin-top: auto; padding: 16px; border-top: 1px solid var(--border); }
+.credit-box {
+  background: linear-gradient(135deg, rgba(0,255,136,0.04), rgba(0,204,106,0.02));
+  border-radius: var(--radius); padding: 16px;
+  border: 1px solid var(--border); position: relative; overflow: hidden;
+}
+.credit-box::before {
+  content: ''; position: absolute; top: -50%; right: -50%; width: 100%; height: 100%;
+  background: radial-gradient(circle, rgba(0,255,136,0.05), transparent 70%);
+  pointer-events: none;
+}
+.credit-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700; }
+.credit-value {
+  font-size: 28px; font-weight: 900; margin: 6px 0 10px;
+  background: linear-gradient(135deg, #00ff88, #00ffcc, #00e676);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.credit-bar { height: 4px; border-radius: 3px; background: rgba(255,255,255,0.06); }
+.credit-bar-fill { height: 100%; border-radius: 3px; background: var(--accent-gradient); width: 0%; transition: width 0.8s cubic-bezier(0.4,0,0.2,1); }
+.req-row { display: flex; justify-content: space-between; margin-top: 10px; font-size: 11px; color: var(--text-muted); }
+
+/* ═══════ MAIN AREA ═══════ */
+.main-wrap { flex: 1; display: flex; flex-direction: column; overflow: hidden; position: relative; }
+
+.topbar {
+  display: flex; align-items: center; gap: 14px; padding: 14px 28px;
+  border-bottom: 1px solid var(--border); min-height: 60px;
+  background: rgba(3,8,6,0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  position: relative; z-index: 5;
+}
+.topbar::after {
+  content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,255,136,0.1), transparent);
+}
+.topbar .hamburger { display: none; background: none; border: none; color: var(--text-secondary); font-size: 20px; cursor: pointer; }
+.topbar .search-btn {
+  display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+  border-radius: var(--radius-sm); background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border); color: var(--text-muted); font-size: 13px;
+  cursor: pointer; min-width: 220px; transition: all 0.2s;
+}
+.topbar .search-btn:hover { border-color: rgba(0,255,136,0.15); background: rgba(255,255,255,0.05); }
+.topbar .search-btn kbd { margin-left: auto; font-size: 10px; background: rgba(255,255,255,0.06); padding: 3px 7px; border-radius: 5px; font-family: var(--ff); font-weight: 600; }
+.topbar-right { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+.topbar-right .chip {
+  display: flex; align-items: center; gap: 7px; padding: 7px 14px;
+  border-radius: 20px; background: rgba(0,255,136,0.06);
+  border: 1px solid rgba(0,255,136,0.1); font-size: 12px; font-weight: 700; color: var(--accent);
+}
+.topbar-right .icon-btn {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  color: var(--text-secondary); cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-size: 15px;
+  transition: all 0.2s;
+}
+.topbar-right .icon-btn:hover { background: rgba(0,255,136,0.06); border-color: rgba(0,255,136,0.15); color: var(--accent); }
+.topbar-right .avatar {
+  width: 38px; height: 38px; border-radius: 50%;
+  background: var(--accent-gradient); color: #030806;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; box-shadow: 0 0 16px rgba(0,255,136,0.2);
+}
+
+.content {
+  flex: 1; overflow-y: auto; padding: 28px 36px 110px; position: relative; z-index: 1;
+  background: linear-gradient(180deg, transparent 0%, rgba(0,255,136,0.01) 50%, transparent 100%);
+}
+.content::-webkit-scrollbar { width: 6px; }
+.content::-webkit-scrollbar-track { background: transparent; }
+.content::-webkit-scrollbar-thumb { background: rgba(0,255,136,0.1); border-radius: 3px; }
+.content::-webkit-scrollbar-thumb:hover { background: rgba(0,255,136,0.2); }
+
+.page-header { display: flex; align-items: center; flex-wrap: wrap; gap: 14px; margin-bottom: 28px; animation: fadeInUp 0.5s ease; }
+.page-header h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.8px; }
+.page-header h1 span {
+  background: linear-gradient(135deg, #00ff88, #00ffcc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.header-actions { display: flex; gap: 10px; margin-left: auto; }
+.header-actions .btn-outline {
+  display: flex; align-items: center; gap: 7px; padding: 9px 16px;
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  background: var(--bg-glass); backdrop-filter: blur(8px);
+  color: var(--text-secondary); font-size: 13px; font-weight: 500;
+  cursor: pointer; transition: all 0.25s;
+}
+.header-actions .btn-outline:hover { border-color: rgba(0,255,136,0.2); color: var(--text-primary); background: rgba(0,255,136,0.04); }
+
+.saldo-chip {
+  display: flex; align-items: center; gap: 7px; padding: 9px 16px;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(135deg, rgba(0,255,136,0.1), rgba(0,204,106,0.05));
+  border: 1px solid rgba(0,255,136,0.15);
+  color: var(--accent); font-size: 13px; font-weight: 700;
+  box-shadow: 0 0 20px rgba(0,255,136,0.06);
+}
+
+/* ═══════ STEPPER ═══════ */
+.stepper { display: flex; align-items: center; gap: 0; margin-bottom: 36px; position: relative; animation: fadeIn 0.6s ease 0.1s both; }
+.step { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; cursor: pointer; position: relative; z-index: 1; transition: all 0.3s; }
+.step.disabled { opacity: 0.3; cursor: not-allowed; }
+.step-num {
+  width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 15px; font-weight: 800;
+  background: rgba(255,255,255,0.03); border: 2px solid rgba(255,255,255,0.08);
+  transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+}
+.step.active .step-num {
+  background: var(--accent-gradient); border-color: var(--accent); color: #030806;
+  box-shadow: 0 0 24px rgba(0,255,136,0.3), 0 0 48px rgba(0,255,136,0.1);
+  animation: pulseGlow 2.5s ease infinite;
+}
+.step.done .step-num { background: var(--accent-mid); border-color: var(--accent-mid); color: #030806; }
+.step-label { font-size: 10px; color: var(--text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
+.step-title { font-size: 13px; font-weight: 600; color: var(--text-muted); transition: color 0.3s; }
+.step.active .step-title { color: var(--text-primary); }
+.stepper-line { position: absolute; top: 21px; left: 15%; right: 15%; height: 2px; background: rgba(255,255,255,0.05); z-index: 0; border-radius: 1px; }
+.stepper-line-fill {
+  height: 100%; border-radius: 1px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-mid));
+  transition: width 0.6s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 0 10px rgba(0,255,136,0.3);
+}
+
+/* ═══════ UPLOAD ZONE ═══════ */
+.upload-zone {
+  border: 2px dashed rgba(0,255,136,0.12); border-radius: var(--radius-lg); padding: 56px 28px;
+  text-align: center; cursor: pointer; position: relative; overflow: hidden;
+  transition: all 0.4s cubic-bezier(0.4,0,0.2,1);
+  background: linear-gradient(135deg, rgba(0,255,136,0.03) 0%, transparent 40%, rgba(0,204,106,0.02) 100%);
+  animation: fadeInUp 0.5s ease 0.2s both;
+}
+.upload-zone::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 100%, rgba(0,255,136,0.04), transparent 60%);
+  pointer-events: none; transition: opacity 0.4s;
+}
+.upload-zone:hover, .upload-zone.dragover {
+  border-color: rgba(0,255,136,0.3);
+  background: linear-gradient(135deg, rgba(0,255,136,0.06) 0%, transparent 40%, rgba(0,204,106,0.04) 100%);
+  box-shadow: 0 0 60px rgba(0,255,136,0.05), inset 0 0 60px rgba(0,255,136,0.02);
+  transform: translateY(-2px);
+}
+.upload-zone .orbit { width: 130px; height: 130px; margin: 0 auto 20px; position: relative; }
+.upload-zone .orbit-ring { position: absolute; inset: 0; border: 1px solid rgba(0,255,136,0.1); border-radius: 50%; animation: orbit-spin 25s linear infinite; }
+.upload-zone .orbit-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 32px; color: var(--accent); animation: floatSlow 3s ease infinite; filter: drop-shadow(0 0 12px rgba(0,255,136,0.3)); }
+
+.format-tags { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.format-tag {
+  padding: 5px 12px; border-radius: 6px;
+  background: linear-gradient(135deg, rgba(0,255,136,0.08), rgba(0,204,106,0.04));
+  border: 1px solid rgba(0,255,136,0.1);
+  color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.8px;
+  transition: all 0.2s;
+}
+.format-tag:hover { background: rgba(0,255,136,0.12); transform: translateY(-1px); }
+
+.upload-zone h3 { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.upload-zone p { font-size: 13px; color: var(--text-muted); }
+.upload-zone p a { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.upload-zone .limit { font-size: 12px; color: var(--text-muted); margin-top: 10px; opacity: 0.7; }
+
+/* ═══════ FILE LIST ═══════ */
+.file-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+.file-item {
+  display: flex; align-items: center; gap: 14px; padding: 14px 18px;
+  background: var(--bg-glass); backdrop-filter: blur(8px);
+  border-radius: var(--radius-sm); border: 1px solid var(--border);
+  transition: all 0.25s cubic-bezier(0.4,0,0.2,1); animation: slideInLeft 0.3s ease both;
+}
+.file-item:hover { border-color: rgba(0,255,136,0.15); transform: translateX(4px); background: rgba(0,255,136,0.03); }
+.file-item .file-icon { font-size: 22px; }
+.file-item .file-info { flex: 1; }
+.file-item .file-name { font-size: 13px; font-weight: 600; }
+.file-item .file-size { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+.file-item .file-progress { width: 100%; height: 3px; background: rgba(255,255,255,0.05); border-radius: 2px; margin-top: 6px; }
+.file-item .file-progress-fill { height: 100%; border-radius: 2px; background: var(--accent-gradient); transition: width 0.4s; }
+.file-item .file-status { font-size: 11px; font-weight: 700; }
+.file-item .file-status.done { color: var(--accent); }
+.file-item .file-remove { background: none; border: none; color: var(--text-muted); cursor: pointer; font-size: 16px; padding: 6px; border-radius: 6px; transition: all 0.2s; }
+.file-item .file-remove:hover { color: var(--red); background: var(--red-soft); }
+
+/* ═══════ SECTIONS ═══════ */
+.section-title { font-size: 16px; font-weight: 700; margin: 32px 0 10px; display: flex; align-items: center; gap: 8px; }
+.section-title .help { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--text-muted); display: inline-flex; align-items: center; justify-content: center; font-size: 11px; color: var(--text-muted); cursor: help; transition: all 0.2s; }
+.section-title .help:hover { border-color: var(--accent); color: var(--accent); }
+.section-desc { font-size: 13px; color: var(--text-muted); margin-bottom: 14px; line-height: 1.6; }
+.disguise-upload { border: 2px dashed rgba(0,255,136,0.1); border-radius: var(--radius); padding: 36px 24px; text-align: center; cursor: pointer; transition: all 0.3s; }
+.disguise-upload:hover { border-color: rgba(0,255,136,0.25); background: rgba(0,255,136,0.02); }
+
+/* ═══════ OPTION CARDS ═══════ */
+.option-group { margin-bottom: 28px; }
+.option-group-title { font-size: 14px; font-weight: 700; margin-bottom: 12px; color: var(--text-primary); }
+.option-cards { display: flex; gap: 12px; flex-wrap: wrap; }
+.option-card {
+  flex: 1; min-width: 120px; padding: 18px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--bg-glass); backdrop-filter: blur(8px);
+  cursor: pointer; text-align: center;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1); position: relative; overflow: hidden;
+}
+.option-card::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(0,255,136,0.04), transparent 70%);
+  opacity: 0; transition: opacity 0.3s;
+}
+.option-card:hover { border-color: rgba(0,255,136,0.2); transform: translateY(-3px); box-shadow: var(--shadow-md); }
+.option-card:hover::before { opacity: 1; }
+.option-card.selected {
+  border-color: rgba(0,255,136,0.3);
+  background: linear-gradient(135deg, rgba(0,255,136,0.08), rgba(0,204,106,0.04));
+  box-shadow: 0 0 24px rgba(0,255,136,0.08), inset 0 1px 0 rgba(0,255,136,0.1);
+}
+.option-card.selected::before { opacity: 1; }
+.option-card .card-icon { font-size: 26px; margin-bottom: 10px; }
+.option-card .card-label { font-size: 13px; font-weight: 700; }
+.option-card .card-desc { font-size: 11px; color: var(--text-muted); margin-top: 6px; line-height: 1.4; }
+
+/* Level selector */
+.level-selector { display: flex; gap: 10px; }
+.level-btn { flex: 1; padding: 16px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-glass); cursor: pointer; text-align: center; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); color: var(--text-primary); }
+.level-btn:hover { border-color: rgba(0,255,136,0.2); transform: translateY(-2px); }
+.level-btn.selected { border-color: rgba(0,255,136,0.3); background: rgba(0,255,136,0.08); box-shadow: 0 0 20px rgba(0,255,136,0.08); }
+.level-btn .level-name { font-size: 13px; font-weight: 700; }
+.level-btn .level-desc { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+
+/* White Script */
+.ws-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ws-select, .ws-textarea {
+  width: 100%; padding: 12px 16px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+  color: var(--text-primary); font-family: var(--ff); font-size: 13px;
+  transition: all 0.25s;
+}
+.ws-select:focus, .ws-textarea:focus { outline: none; border-color: rgba(0,255,136,0.3); box-shadow: 0 0 16px rgba(0,255,136,0.06); background: rgba(0,255,136,0.02); }
+.ws-textarea { resize: vertical; min-height: 80px; grid-column: span 2; }
+
+/* ═══════ TOGGLES ═══════ */
+.toggle-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,0.03); gap: 16px; }
+.toggle-row:last-child { border-bottom: none; }
+.toggle-label { font-size: 13px; font-weight: 600; }
+.toggle-desc { font-size: 11px; color: var(--text-muted); margin-top: 2px; line-height: 1.4; }
+.toggle {
+  position: relative; width: 48px; height: 26px;
+  background: rgba(255,255,255,0.08); border-radius: 13px;
+  cursor: pointer; border: none; flex-shrink: 0;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+}
+.toggle.on { background: var(--accent); box-shadow: 0 0 14px rgba(0,255,136,0.25); }
+.toggle::after {
+  content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px;
+  border-radius: 50%; background: #fff;
+  transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+}
+.toggle.on::after { transform: translateX(22px); }
+
+/* ═══════ REVIEW ═══════ */
+.review-card {
+  background: var(--bg-glass); backdrop-filter: blur(8px);
+  border-radius: var(--radius); border: 1px solid var(--border);
+  padding: 22px; margin-bottom: 16px;
+  animation: fadeInUp 0.4s ease both;
+}
+.review-card h3 { font-size: 14px; font-weight: 700; margin-bottom: 14px; display: flex; align-items: center; gap: 10px; }
+.review-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.03); }
+.review-row:last-child { border-bottom: none; }
+.review-row .label { font-size: 13px; color: var(--text-secondary); }
+.review-row .value { font-size: 13px; font-weight: 600; }
+.review-row .value.accent { color: var(--accent); }
+.review-row .edit-btn {
+  font-size: 12px; padding: 5px 14px; border-radius: 6px;
+  border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+  color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+}
+.review-row .edit-btn:hover { border-color: rgba(0,255,136,0.2); color: var(--accent); background: rgba(0,255,136,0.04); }
+
+.cost-summary {
+  background: linear-gradient(135deg, rgba(0,255,136,0.06), rgba(0,204,106,0.03), rgba(0,255,136,0.04));
+  background-size: 200% 200%; animation: glowLine 8s ease infinite;
+  border-radius: var(--radius); padding: 24px; text-align: center; margin-top: 20px;
+  border: 1px solid rgba(0,255,136,0.1); position: relative; overflow: hidden;
+}
+.cost-summary::before {
+  content: ''; position: absolute; top: -50%; left: -50%; width: 200%; height: 200%;
+  background: radial-gradient(circle at 50% 50%, rgba(0,255,136,0.03), transparent 50%);
+  pointer-events: none;
+}
+.cost-summary .cost-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; font-weight: 700; }
+.cost-summary .cost-value {
+  font-size: 36px; font-weight: 900; margin: 6px 0;
+  background: linear-gradient(135deg, #00ff88, #00ffcc);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.cost-summary .cost-after { font-size: 12px; color: var(--text-muted); }
+
+/* ═══════ BOTTOM BAR ═══════ */
+.bottom-bar {
+  position: sticky; bottom: 0; left: 0; right: 0; padding: 16px 36px;
+  background: linear-gradient(180deg, rgba(3,8,6,0.85), rgba(6,14,9,0.98));
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; gap: 16px; z-index: 10;
+}
+.bottom-bar::before {
+  content: ''; position: absolute; top: 0; left: 10%; right: 10%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,255,136,0.15), transparent);
+}
+.bottom-bar .msg { flex: 1; font-size: 13px; color: var(--text-muted); }
+
+.btn-primary {
+  display: flex; align-items: center; gap: 8px; padding: 12px 28px;
+  border-radius: var(--radius-sm); border: none; color: #030806;
+  font-family: var(--ff); font-size: 14px; font-weight: 700; cursor: pointer;
+  background: var(--accent-gradient); background-size: 150% 150%;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  box-shadow: 0 4px 20px rgba(0,255,136,0.2), 0 0 0 1px rgba(0,255,136,0.1);
+  position: relative; overflow: hidden;
+}
+.btn-primary::after {
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+  transform: translateX(-100%); transition: transform 0.5s;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(0,255,136,0.3), 0 0 0 1px rgba(0,255,136,0.2); }
+.btn-primary:hover::after { transform: translateX(100%); }
+.btn-primary:active { transform: translateY(0); }
+.btn-primary:disabled { opacity: 0.3; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.btn-secondary {
+  display: flex; align-items: center; gap: 8px; padding: 12px 22px;
+  border-radius: var(--radius-sm); background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border); color: var(--text-secondary);
+  font-family: var(--ff); font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: all 0.25s;
+}
+.btn-secondary:hover { border-color: rgba(0,255,136,0.15); color: var(--text-primary); background: rgba(0,255,136,0.04); }
+
+/* ═══════ PROCESSING ═══════ */
+.processing-overlay { position: fixed; inset: 0; background: rgba(3,8,6,0.94); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.processing-box {
+  background: linear-gradient(135deg, rgba(10,30,18,0.9), rgba(6,14,9,0.95));
+  border: 1px solid rgba(0,255,136,0.12); border-radius: var(--radius-lg);
+  padding: 56px; text-align: center; max-width: 420px;
+  box-shadow: 0 0 80px rgba(0,255,136,0.08); animation: scaleIn 0.4s ease;
+}
+.processing-spinner {
+  width: 64px; height: 64px; border: 3px solid rgba(255,255,255,0.06);
+  border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite;
+  margin: 0 auto 24px; box-shadow: 0 0 20px rgba(0,255,136,0.1);
+}
+
+/* ═══════ IMAGE SECTIONS ═══════ */
+.img-section {
+  background: var(--bg-glass); backdrop-filter: blur(8px);
+  border-radius: var(--radius); border: 1px solid var(--border);
+  padding: 22px; margin-bottom: 16px;
+  transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+  animation: fadeInUp 0.4s ease both;
+}
+.img-section:nth-child(2) { animation-delay: 0.05s; }
+.img-section:nth-child(3) { animation-delay: 0.1s; }
+.img-section:nth-child(4) { animation-delay: 0.15s; }
+.img-section:nth-child(5) { animation-delay: 0.2s; }
+.img-section:nth-child(6) { animation-delay: 0.25s; }
+.img-section:hover { border-color: rgba(0,255,136,0.15); box-shadow: 0 4px 24px rgba(0,0,0,0.2); }
+
+.img-section-header { display: flex; align-items: center; justify-content: space-between; cursor: pointer; }
+.img-section-header .num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 7px;
+  background: linear-gradient(135deg, rgba(0,255,136,0.12), rgba(0,204,106,0.06));
+  border: 1px solid rgba(0,255,136,0.15);
+  color: var(--accent); font-size: 11px; font-weight: 800; margin-right: 10px;
+}
+.img-section-header h3 { font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+.img-section-body { margin-top: 18px; }
+.img-section-body.collapsed { display: none; }
+
+.img-level-tabs { display: flex; gap: 0; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); margin-bottom: 14px; }
+.img-level-tab {
+  flex: 1; padding: 11px 8px; text-align: center; font-size: 13px; font-weight: 600;
+  cursor: pointer; border: none; background: rgba(255,255,255,0.02);
+  color: var(--text-muted); transition: all 0.25s;
+}
+.img-level-tab:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+.img-level-tab.active { background: var(--accent-gradient); color: #030806; font-weight: 700; }
+
+.range-row { margin: 14px 0; }
+.range-row .range-header { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 8px; }
+.range-row .range-header .val { color: var(--accent); font-weight: 700; }
+.range-row input[type="range"] { width: 100%; accent-color: var(--accent); height: 4px; }
+
+.format-tabs { display: flex; gap: 0; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); }
+.format-tab { flex: 1; padding: 11px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: rgba(255,255,255,0.02); color: var(--text-muted); transition: all 0.25s; }
+.format-tab:hover { color: var(--text-primary); }
+.format-tab.active { background: var(--accent-gradient); color: #030806; }
+
+.bg-options { display: flex; gap: 10px; margin-bottom: 14px; }
+.bg-option {
+  padding: 10px 18px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: rgba(255,255,255,0.02);
+  color: var(--text-secondary); font-size: 13px; font-weight: 600;
+  cursor: pointer; transition: all 0.25s;
+}
+.bg-option:hover { border-color: rgba(0,255,136,0.15); }
+.bg-option.active { border-color: rgba(0,255,136,0.25); background: rgba(0,255,136,0.06); color: var(--accent); }
+
+.img-upload-mini {
+  display: flex; align-items: center; gap: 14px; padding: 18px;
+  border: 1px dashed rgba(0,255,136,0.1); border-radius: var(--radius-sm);
+  cursor: pointer; transition: all 0.3s;
+}
+.img-upload-mini:hover { border-color: rgba(0,255,136,0.25); background: rgba(0,255,136,0.02); }
+.img-upload-mini .upload-icon {
+  width: 44px; height: 44px; border-radius: var(--radius-sm);
+  background: rgba(0,255,136,0.05); border: 1px solid rgba(0,255,136,0.08);
+  display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--accent);
+}
+
+.area-tabs { display: flex; gap: 0; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); margin-bottom: 14px; }
+.area-tab { flex: 1; padding: 11px; text-align: center; font-size: 13px; font-weight: 600; cursor: pointer; border: none; background: rgba(255,255,255,0.02); color: var(--text-muted); transition: all 0.25s; }
+.area-tab:hover { color: var(--text-primary); }
+.area-tab.active { background: var(--accent-gradient); color: #030806; }
+
+.inline-input {
+  width: 64px; padding: 5px 8px; border-radius: 6px;
+  border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+  color: var(--text-primary); font-family: var(--ff); font-size: 12px; text-align: center;
+  transition: border-color 0.2s;
+}
+.inline-input:focus { border-color: rgba(0,255,136,0.3); outline: none; }
+
+/* Preview area */
+.preview-area {
+  background: var(--bg-glass); backdrop-filter: blur(8px);
+  border-radius: var(--radius); border: 1px solid var(--border);
+  padding: 18px; margin-bottom: 22px;
+}
+.preview-controls { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+.preview-zoom { display: flex; gap: 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); }
+.preview-zoom button { padding: 6px 12px; font-size: 11px; font-weight: 600; border: none; background: rgba(255,255,255,0.02); color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+.preview-zoom button:hover { color: var(--text-primary); }
+.preview-zoom button.active { background: var(--accent); color: #030806; }
+.preview-compare { display: flex; gap: 0; border-radius: 6px; overflow: hidden; border: 1px solid var(--border); margin-left: auto; }
+.preview-compare button { padding: 6px 14px; font-size: 11px; font-weight: 600; border: none; background: rgba(255,255,255,0.02); color: var(--text-muted); cursor: pointer; transition: all 0.2s; }
+.preview-compare button.active { background: rgba(0,255,136,0.08); color: var(--accent); }
+.preview-canvas {
+  width: 100%; aspect-ratio: 16/9;
+  background: linear-gradient(135deg, rgba(0,20,10,0.8), rgba(3,8,6,0.9));
+  border-radius: var(--radius-sm); border: 1px solid rgba(255,255,255,0.03);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text-muted); font-size: 13px; position: relative; overflow: hidden;
+}
+.preview-canvas .placeholder-img { width: 100%; height: 100%; object-fit: contain; }
+.preview-info { font-size: 11px; color: var(--text-muted); margin-top: 10px; text-align: center; }
+
+/* ═══════ RESPONSIVE ═══════ */
+@media (max-width: 800px) {
+  .sidebar { position: fixed; z-index: 50; height: 100%; }
+  .sidebar.closed { transform: translateX(-260px); }
+  .topbar .hamburger { display: block; }
+  .content { padding: 20px 18px 110px; }
+  .ws-grid { grid-template-columns: 1fr; }
+  .ws-textarea { grid-column: span 1; }
+  .header-actions { display: none; }
+  .level-selector, .option-cards { flex-direction: column; }
+  .img-level-tabs { flex-wrap: wrap; }
+}
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="matrix-bg"></canvas>
+
+<!-- Sidebar -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <svg viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <linearGradient id="cloakGrad" x1="10" y1="0" x2="30" y2="44"><stop offset="0%" stop-color="#00ffaa"/><stop offset="40%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cc66"/></linearGradient>
+        <linearGradient id="hoodGrad" x1="20" y1="0" x2="20" y2="22"><stop offset="0%" stop-color="#00ff88" stop-opacity="0.5"/><stop offset="100%" stop-color="#00ff88" stop-opacity="0.05"/></linearGradient>
+        <linearGradient id="eyeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ffcc"/><stop offset="100%" stop-color="#00ff88"/></linearGradient>
+        <filter id="glow1"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glowEye"><feGaussianBlur stdDeviation="2.2" result="b"/><feComposite in="b" in2="b" operator="over"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <filter id="glowSoft"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        <clipPath id="hoodClip"><path d="M20 1L6 18l2 8 4 6 3 4 2.5 3L20 42l2.5-3L25.5 36l3-4 4-6 2-8L20 1z"/></clipPath>
+      </defs>
+
+      <!-- Outer glow aura -->
+      <path d="M20 1L6 18l2 8 4 6 3 4 2.5 3L20 42l2.5-3L25.5 36l3-4 4-6 2-8L20 1z" fill="none" stroke="#00ff88" stroke-width="0.5" opacity="0.15" filter="url(#glowSoft)"/>
+
+      <!-- Hood / cloak body — diamond shape -->
+      <path d="M20 1L6 18l2 8 4 6 3 4 2.5 3L20 42l2.5-3L25.5 36l3-4 4-6 2-8L20 1z" fill="rgba(0,20,10,0.85)" stroke="url(#cloakGrad)" stroke-width="1.2" stroke-linejoin="round" filter="url(#glow1)"/>
+
+      <!-- Hood inner shading — curved arch -->
+      <path d="M20 3Q12 10 9 18h22Q28 10 20 3z" fill="url(#hoodGrad)" opacity="0.6"/>
+      <path d="M20 4Q13 10 10.5 17h19Q27 10 20 4z" fill="none" stroke="#00ff88" stroke-width="0.4" opacity="0.2"/>
+
+      <!-- Hood peak highlight -->
+      <line x1="20" y1="1" x2="20" y2="6" stroke="#00ff88" stroke-width="0.6" opacity="0.5" filter="url(#glow1)"/>
+
+      <!-- Matrix chars inside cloak -->
+      <g clip-path="url(#hoodClip)" font-family="'Courier New',monospace" fill="#00ff88">
+        <text x="11" y="12" font-size="3.5" opacity="0.12">ア</text>
+        <text x="17" y="8" font-size="3" opacity="0.1">01</text>
+        <text x="24" y="11" font-size="3.5" opacity="0.12">カ</text>
+        <text x="13" y="28" font-size="3" opacity="0.08">FF</text>
+        <text x="20" y="32" font-size="3" opacity="0.08">シ</text>
+        <text x="25" y="27" font-size="3" opacity="0.08">{}</text>
+        <text x="16" y="36" font-size="2.5" opacity="0.06">ヌ</text>
+        <text x="22" y="38" font-size="2.5" opacity="0.06">[]</text>
+      </g>
+
+      <!-- Face void — dark area -->
+      <path d="M20 14Q14 14 12 18Q12 23 15.5 24L20 26l4.5-2Q28 23 28 18Q26 14 20 14z" fill="#020805" opacity="0.9"/>
+
+      <!-- Eyes — angular menacing slant like the original -->
+      <path d="M12.5 19.5L15 17.5L17.5 19L15.5 20.5z" fill="url(#eyeGrad)" filter="url(#glowEye)"/>
+      <path d="M27.5 19.5L25 17.5L22.5 19L24.5 20.5z" fill="url(#eyeGrad)" filter="url(#glowEye)"/>
+
+      <!-- Eye inner bright core -->
+      <path d="M13.5 19.2L15 18.2L16.5 19L15.2 19.8z" fill="#ffffff" opacity="0.7"/>
+      <path d="M26.5 19.2L25 18.2L23.5 19L24.8 19.8z" fill="#ffffff" opacity="0.7"/>
+
+      <!-- Cloak edge details — shoulder lines -->
+      <path d="M6 18Q8 20 10 22" fill="none" stroke="#00ff88" stroke-width="0.5" opacity="0.25"/>
+      <path d="M34 18Q32 20 30 22" fill="none" stroke="#00ff88" stroke-width="0.5" opacity="0.25"/>
+
+      <!-- Bottom cloak wisps -->
+      <path d="M15 36Q17 38 20 42Q23 38 25 36" fill="none" stroke="#00ff88" stroke-width="0.3" opacity="0.2"/>
+      <path d="M12 32Q16 36 20 42Q24 36 28 32" fill="none" stroke="#00ff88" stroke-width="0.2" opacity="0.1"/>
+    </svg>
+    <span class="logo-text">CloakDR</span>
+  </div>
+  <div class="module-tabs">
+    <button class="module-tab active" onclick="switchModule('studio',this)">Studio</button>
+    <button class="module-tab" onclick="switchModule('meta',this)">Meta<span class="lock">🔒</span></button>
+    <button class="module-tab" onclick="switchModule('tiktok',this)">TikTok<span class="lock">🔒</span></button>
+    <button class="module-tab" onclick="switchModule('cloaker',this)">Cloaker</button>
+  </div>
+  <!-- Studio sidebar -->
+  <div id="sidebar-studio">
+    <div class="sidebar-section">Camuflagem</div>
+    <ul class="sidebar-nav" id="nav-camo">
+      <li><a href="#" onclick="navigateTo('audio',event)"><span class="icon">🎵</span> Camuflagem de Áudio</a></li>
+      <li><a href="#" class="active" id="nav-video" onclick="navigateTo('video',event)"><span class="icon">🎬</span> Camuflagem de Vídeo</a></li>
+      <li><a href="#" id="nav-image" onclick="navigateTo('image',event)"><span class="icon">🖼</span> Camuflagem de Imagem</a></li>
+      <li><a href="#" id="nav-text" onclick="navigateTo('text',event)"><span class="icon">📝</span> Camuflagem de Texto</a></li>
+    </ul>
+    <div class="sidebar-section">Biblioteca</div>
+    <ul class="sidebar-nav">
+      <li><a href="#"><span class="icon">📁</span> Meus Arquivos</a></li>
+      <li><a href="#"><span class="icon">📦</span> Catálogo Dinâmico</a></li>
+      <li><a href="#"><span class="icon">🔗</span> Conectar MCP</a></li>
+      <li><a href="#"><span class="icon">💳</span> Planos</a></li>
+      <li><a href="#"><span class="icon">❓</span> Ajuda</a></li>
+    </ul>
+  </div>
+  <!-- Cloaker sidebar -->
+  <div id="sidebar-cloaker" class="hidden">
+    <div class="sidebar-section">Operação</div>
+    <ul class="sidebar-nav" id="nav-cloaker">
+      <li><a href="#" class="active" id="nav-clk-dash" onclick="cloakerNav('clk-dashboard',event)"><span class="icon">📊</span> Dashboard</a></li>
+      <li><a href="#" id="nav-clk-camp" onclick="cloakerNav('clk-campaigns',event)"><span class="icon">📋</span> Campanhas</a></li>
+      <li><a href="#" id="nav-clk-req" onclick="cloakerNav('clk-requests',event)"><span class="icon">📡</span> Requisições</a></li>
+    </ul>
+    <div class="sidebar-section">Análise</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" id="nav-clk-reports" onclick="cloakerNav('clk-reports',event)"><span class="icon">📈</span> Relatórios</a></li>
+    </ul>
+    <div class="sidebar-section">Estrutura</div>
+    <ul class="sidebar-nav">
+      <li><a href="#" id="nav-clk-domains" onclick="cloakerNav('clk-domains',event)"><span class="icon">🌐</span> Domínio</a></li>
+    </ul>
+    <ul class="sidebar-nav" style="margin-top:16px">
+      <li><a href="#"><span class="icon">🔗</span> Conectar MCP</a></li>
+      <li><a href="#"><span class="icon">💳</span> Planos</a></li>
+      <li><a href="#"><span class="icon">❓</span> Ajuda</a></li>
+    </ul>
+  </div>
+  <div class="sidebar-footer">
+    <div class="credit-box">
+      <div class="credit-label">Plano Ilimitado</div>
+      <div class="credit-value" id="credits-display">∞</div>
+      <div class="req-row"><span>Requisições Cloaker</span><span>0 / ∞</span></div>
+      <div class="credit-bar"><div class="credit-bar-fill" style="width:0%"></div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- Main -->
+<div class="main-wrap">
+  <header class="topbar">
+    <button class="hamburger" onclick="toggleSidebar()">☰</button>
+    <button class="search-btn">🔍 Buscar no CloakDR <kbd>Ctrl K</kbd></button>
+    <div class="topbar-right">
+      <div class="chip">📦 ∞</div>
+      <button class="icon-btn">🔔</button>
+      <button class="icon-btn" onclick="document.documentElement.classList.toggle('light')">☀</button>
+      <div class="avatar">RD</div>
+    </div>
+  </header>
+
+  <div class="content" id="content">
+
+    <!-- ============ VIDEO PAGE ============ -->
+    <div id="page-video">
+      <div class="page-header">
+        <h1>Camuflagem de <span>Vídeo</span></h1>
+        <div class="header-actions">
+          <button class="btn-outline">📋 Minhas configurações</button>
+          <button class="btn-outline">💾 Salvar configuração</button>
+          <div class="saldo-chip" id="saldo-video">⚡ Saldo: <strong>∞ Ilimitado</strong></div>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <div class="stepper-line"><div class="stepper-line-fill" id="stepper-fill" style="width:0%"></div></div>
+        <div class="step active" id="step-1" onclick="goToStep(1)">
+          <div class="step-num">1</div>
+          <div class="step-label">Passo 1</div>
+          <div class="step-title">Vídeo e disfarce</div>
+        </div>
+        <div class="step disabled" id="step-2" onclick="goToStep(2)">
+          <div class="step-num">2</div>
+          <div class="step-label">Passo 2</div>
+          <div class="step-title">Nível e opções</div>
+        </div>
+        <div class="step disabled" id="step-3" onclick="goToStep(3)">
+          <div class="step-num">3</div>
+          <div class="step-label">Passo 3</div>
+          <div class="step-title">Revisar e processar</div>
+        </div>
+      </div>
+
+      <!-- Video Step 1 -->
+      <div id="panel-1">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:16px">Envie seus vídeos</h2>
+        <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+          <input type="file" id="file-input" accept=".mp4,.mov,.avi,.webm,.mkv" multiple style="display:none">
+          <div class="orbit"><div class="orbit-ring"></div><div class="orbit-center">🎬</div></div>
+          <div class="format-tags">
+            <span class="format-tag">MP4</span><span class="format-tag">MOV</span><span class="format-tag">AVI</span><span class="format-tag">WEBM</span><span class="format-tag">MKV</span>
+          </div>
+          <h3>Arraste seus arquivos aqui</h3>
+          <p>ou <a>clique para selecionar</a></p>
+          <p class="limit">Tamanho máximo por arquivo: 500 MB</p>
+        </div>
+        <div class="file-list" id="file-list"></div>
+        <div class="section-title">Mídia de Disfarce <span class="help" title="Imagem ou vídeo curto usado como capa para a Biblioteca de Anúncios e ferramentas de espionagem">?</span></div>
+        <p class="section-desc">Imagem (PNG, JPEG ou WebP, até 8MB) ou vídeo (MP4, WebM, MOV ou AVI, até 30MB e 20s). O tipo é identificado pelo arquivo.</p>
+        <div class="disguise-upload" onclick="document.getElementById('disguise-input').click()">
+          <input type="file" id="disguise-input" accept=".png,.jpg,.jpeg,.webp,.mp4,.webm,.mov,.avi" style="display:none">
+          <div class="format-tags">
+            <span class="format-tag">PNG</span><span class="format-tag">JPEG</span><span class="format-tag">WEBP</span><span class="format-tag">MP4</span><span class="format-tag">MOV</span>
+          </div>
+          <h3 style="font-size:15px;margin-bottom:4px">Selecione sua imagem ou vídeo</h3>
+          <p style="font-size:12px;color:var(--text-muted)">clique para selecionar</p>
+        </div>
+        <div id="disguise-file" class="file-list"></div>
+      </div>
+
+      <!-- Video Step 2 -->
+      <div id="panel-2" class="hidden">
+        <div class="option-group">
+          <h2 style="font-size:18px;font-weight:700;margin-bottom:4px">Selecione o nível de camuflagem</h2>
+          <p class="section-desc">Níveis mais altos mudam mais o vídeo para os algoritmos, sem mudar o que a pessoa vê.</p>
+          <div class="option-cards" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px" id="level-grid">
+            <div class="option-card selected" onclick="selectLevel2(this,'Sutil')"><div class="card-label">Sutil</div><div class="card-desc">Proteção leve, vídeo praticamente igual ao original</div></div>
+            <div class="option-card" onclick="selectLevel2(this,'Leve')"><div class="card-label">Leve</div><div class="card-desc">Proteção leve, um pouco mais intensa que o modo Sutil</div></div>
+            <div class="option-card" onclick="selectLevel2(this,'Moderado')"><div class="card-label">Moderado</div><div class="card-desc">Proteção média, com camada mais visível e cauda ao final do vídeo</div></div>
+            <div class="option-card" onclick="selectLevel2(this,'Agressivo')"><div class="card-label">Agressivo</div><div class="card-desc">Proteção avançada, com intensidade alta, camada mais perceptível e cauda ao final</div></div>
+            <div class="option-card" onclick="selectLevel2(this,'Super Agressivo')"><div class="card-label">Super Agressivo</div><div class="card-desc">Proteção máxima, com alterações intensas e transformação visual mais profunda</div></div>
+            <div class="option-card" onclick="selectLevel2(this,'Personalizado')"><div class="card-label">Personalizado</div><div class="card-desc">Ajuste manual completo de todas as opções</div></div>
+          </div>
+        </div>
+        <div id="custom-options" class="hidden">
+          <div class="review-card" style="margin-bottom:16px">
+            <h3>Camada Invisível</h3>
+            <div class="toggle-row"><div><div class="toggle-label">Ativar camada invisível</div><div class="toggle-desc">Sobrepõe um vídeo ou imagem ao seu vídeo original</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+            <div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Intensidade</span><span id="intensity-val">8%</span></div><input type="range" min="1" max="100" value="8" style="width:100%;accent-color:var(--accent)" oninput="document.getElementById('intensity-val').textContent=this.value+'%'"><div class="toggle-desc">Quanto maior, mais forte o efeito — comece baixo (12–18%)</div></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;margin:12px 0"><span style="font-size:13px">Onde aparece</span><select class="ws-select" style="width:auto;min-width:140px"><option>Tela toda</option><option>Só um canto</option></select></div>
+            <div class="toggle-row"><div><div class="toggle-label">Efeito pulsante</div><div class="toggle-desc">A camada fica mais forte e mais fraca aos poucos (só com tela toda)</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+            <div class="toggle-row"><div><div class="toggle-label">Balanço leve</div><div class="toggle-desc">A camada se move bem de leve pela tela</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          </div>
+          <div class="review-card" style="margin-bottom:16px">
+            <h3>Ajustes Visuais Sutis</h3>
+            <div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Zoom</span><span id="zoom-val">1.00</span></div><input type="range" min="100" max="120" value="100" style="width:100%;accent-color:var(--accent)" oninput="document.getElementById('zoom-val').textContent=(this.value/100).toFixed(2)"><div class="toggle-desc">Deixe em 1.00 pra desativar; um pouco já basta (ex: 1.03)</div></div>
+            <div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Leve desfoque de cor</span><span id="blur-val">0</span></div><input type="range" min="0" max="20" value="0" style="width:100%;accent-color:var(--accent)" oninput="document.getElementById('blur-val').textContent=this.value"><div class="toggle-desc">Quanto maior, mais forte o efeito (imperceptível a olho nu)</div></div>
+            <div class="toggle-row"><div><div class="toggle-label">Espelhar horizontal</div><div class="toggle-desc">Atenção: inverte textos e logos gravados no vídeo</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          </div>
+          <div class="review-card" style="margin-bottom:16px">
+            <h3>Ritmo e Textura</h3>
+            <div class="toggle-row"><div><div class="toggle-label">Alterar o ritmo do vídeo</div><div class="toggle-desc">Muda a fluidez real do vídeo, não só visualmente</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+            <div style="margin:12px 0"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:4px"><span>Textura sutil (grão)</span><span id="grain-val">2</span></div><input type="range" min="0" max="20" value="2" style="width:100%;accent-color:var(--accent)" oninput="document.getElementById('grain-val').textContent=this.value"><div class="toggle-desc">Valores baixos (2–5) são imperceptíveis e permanecem mesmo após recompressão</div></div>
+            <div class="toggle-row"><div><div class="toggle-label">Variar intensidade ao longo do vídeo</div><div class="toggle-desc">Evita que o efeito fique sempre igual, dificultando a identificação</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          </div>
+        </div>
+        <div class="toggle-row" style="padding:16px 0;border-bottom:1px solid var(--border)"><div><div class="toggle-label" style="font-weight:700">Estender duração</div><div class="toggle-desc">Adiciona uma cauda ao final do vídeo original (máx. 12 min)</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+        <div class="toggle-row" style="padding:16px 0;border-bottom:1px solid var(--border)"><div><div class="toggle-label" style="font-weight:700">Mostrar também no início (miniatura)</div><div class="toggle-desc">Aparece por um instante logo no começo do vídeo</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+        <div style="display:flex;gap:24px;margin:24px 0;padding:20px;background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border)">
+          <div style="flex:1;display:flex;align-items:center;gap:12px"><span style="font-size:20px">⚙</span><div><div class="toggle-label" style="font-weight:700">Compressão de Vídeo</div><div class="toggle-desc">Comprime usando H.264/H.265</div></div><button class="toggle" onclick="this.classList.toggle('on')" style="margin-left:auto"></button></div>
+          <div style="width:1px;background:var(--border)"></div>
+          <div style="flex:1;display:flex;align-items:center;gap:12px"><span style="font-size:20px">🧹</span><div><div class="toggle-label" style="font-weight:700">Limpeza de Metadados</div><div class="toggle-desc">Remove EXIF e metadados sensíveis</div></div><button class="toggle" onclick="this.classList.toggle('on')" style="margin-left:auto"></button></div>
+        </div>
+        <div style="padding:20px;background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:12px"><span style="font-size:20px">🎵</span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Camuflagem de áudio</div><div class="toggle-desc">Adiciona White Script ou áudio de fundo ao vídeo</div></div><button class="toggle" id="audio-toggle" onclick="this.classList.toggle('on');toggleAudio()"></button></div>
+          <p style="font-size:12px;color:var(--orange);margin-top:8px">White Script ou áudio de fundo consomem +1 crédito por vídeo: só vídeo = 2 créditos, vídeo + áudio = 3 créditos. Em "Sem áudio" não há custo extra.</p>
+        </div>
+        <div id="audio-options" class="hidden">
+          <div class="option-group">
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Fonte de Áudio</h3>
+            <p class="section-desc">Escolha entre White Script gerado ou áudio de fundo personalizado</p>
+            <div class="option-cards">
+              <div class="option-card selected" onclick="selectOption(this,'audio-source')"><div class="card-label">White Script</div><div class="card-desc">Script gerado automaticamente em um idioma e nicho à sua escolha</div></div>
+              <div class="option-card" onclick="selectOption(this,'audio-source')"><div class="card-label">Áudio de Fundo</div><div class="card-desc">Carregue seu próprio arquivo de áudio (MP3, WAV)</div></div>
+              <div class="option-card" onclick="selectOption(this,'audio-source')"><div class="card-label">Sem áudio</div><div class="card-desc">Processa o vídeo sem adicionar áudio</div></div>
+            </div>
+          </div>
+          <div class="review-card">
+            <h3 style="cursor:pointer" onclick="document.getElementById('ws-details').classList.toggle('hidden')">Opções do White Script <span style="float:right">▾</span></h3>
+            <div id="ws-details">
+              <div style="margin-bottom:12px">
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600">Selecione o White Script</label>
+                <select class="ws-select" id="ws-niche" style="width:100%">
+                  <option value="">Escolha um script...</option>
+                  <option>Personalizado (Gerar voz com IA)</option><option>Attract Men</option><option>Attract Women</option><option>Back Pain / Knee Pain</option><option>Diabetes</option><option>Erectile Dysfunction</option><option>Make Money</option><option>Rejuvenation</option><option>Spirituality/Law of Attraction</option><option>Vision</option><option>Weight Loss</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:8px;font-weight:600">Idioma</label>
+                <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px" id="lang-grid">
+                  <button class="option-card selected" onclick="selectLang(this)" style="padding:10px;text-align:left;display:flex;align-items:center;gap:8px;min-width:0"><span>🇧🇷</span><div><div style="font-size:13px;font-weight:600">Português</div><div style="font-size:11px;color:var(--text-muted)">pt</div></div></button>
+                  <button class="option-card" onclick="selectLang(this)" style="padding:10px;text-align:left;display:flex;align-items:center;gap:8px;min-width:0"><span>🇺🇸</span><div><div style="font-size:13px;font-weight:600">Inglês</div><div style="font-size:11px;color:var(--text-muted)">en</div></div></button>
+                  <button class="option-card" onclick="selectLang(this)" style="padding:10px;text-align:left;display:flex;align-items:center;gap:8px;min-width:0"><span>🇪🇸</span><div><div style="font-size:13px;font-weight:600">Espanhol</div><div style="font-size:11px;color:var(--text-muted)">es</div></div></button>
+                  <button class="option-card" onclick="selectLang(this)" style="padding:10px;text-align:left;display:flex;align-items:center;gap:8px;min-width:0"><span>🇩🇪</span><div><div style="font-size:13px;font-weight:600">Alemão</div><div style="font-size:11px;color:var(--text-muted)">de</div></div></button>
+                  <button class="option-card" onclick="selectLang(this)" style="padding:10px;text-align:left;display:flex;align-items:center;gap:8px;min-width:0"><span>🇫🇷</span><div><div style="font-size:13px;font-weight:600">Francês</div><div style="font-size:11px;color:var(--text-muted)">fr</div></div></button>
+                  <button class="option-card" onclick="selectLang(this)" style="padding:10px;text-align:left;display:flex;align-items:center;gap:8px;min-width:0"><span>🇮🇹</span><div><div style="font-size:13px;font-weight:600">Italiano</div><div style="font-size:11px;color:var(--text-muted)">it</div></div></button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="option-group" style="margin-top:16px">
+            <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Proteções de áudio</h3>
+            <p class="section-desc">Atuam no som do vídeo.</p>
+            <div style="display:flex;gap:12px">
+              <div style="flex:1;padding:16px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--accent);display:flex;align-items:center;gap:12px"><span>🔊</span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Camuflagem de Áudio</div><div class="toggle-desc">Confunde transcrição automática</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+              <div style="flex:1;padding:16px;background:var(--bg-card);border-radius:var(--radius-sm);border:1px solid var(--border);display:flex;align-items:center;gap:12px"><span>⚡</span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Encriptação de Áudio</div><div class="toggle-desc">Encripta áudio imperceptivelmente</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Video Step 3 -->
+      <div id="panel-3" class="hidden">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:16px">Revisar e processar</h2>
+        <div class="review-card"><h3>📁 Arquivos</h3><div class="review-row"><span class="label">Vídeos para processar</span><span class="value" id="rev-count">0</span></div><div class="review-row"><span class="label">Mídia de disfarce</span><span class="value" id="rev-disguise">Não definida</span></div></div>
+        <div class="review-card"><h3>⚙ Configurações de Vídeo</h3><div class="review-row"><span class="label">Nível de camuflagem</span><span class="value accent" id="rev-level">Sutil</span></div><div class="review-row"><span class="label">Compressão de Vídeo</span><span class="value" id="rev-compress">Não</span></div><div class="review-row"><span class="label">Limpeza de Metadados</span><span class="value" id="rev-metadata">Não</span></div><div class="review-row"><span class="label">Estender duração</span><span class="value" id="rev-extend">Não</span></div></div>
+        <div class="review-card" id="rev-audio-card"><h3>🎵 Configurações de Áudio</h3><div class="review-row"><span class="label">Camuflagem de áudio</span><span class="value accent" id="rev-audio-status">Desativada</span></div><div class="review-row"><span class="label">Fonte de áudio</span><span class="value" id="rev-audio-source">—</span></div><div class="review-row"><span class="label">White Script</span><span class="value" id="rev-ws">—</span></div><div class="review-row"><span class="label">Idioma</span><span class="value" id="rev-lang">—</span></div><div class="review-row"><span class="label">Camuflagem de Áudio</span><span class="value" id="rev-audio-cam">—</span></div><div class="review-row"><span class="label">Encriptação de Áudio</span><span class="value" id="rev-audio-enc">—</span></div></div>
+        <div class="cost-summary">
+          <div class="cost-label">Custo por vídeo</div>
+          <div class="cost-value" id="rev-cost-per">2 créditos</div>
+          <div style="display:flex;justify-content:center;gap:32px;margin:12px 0">
+            <div><span style="font-size:12px;color:var(--text-muted)">Vídeos</span><div style="font-size:18px;font-weight:700" id="rev-vid-count">1</div></div>
+            <div style="font-size:24px;color:var(--text-muted)">x</div>
+            <div><span style="font-size:12px;color:var(--text-muted)">Créditos</span><div style="font-size:18px;font-weight:700" id="rev-cred-each">2</div></div>
+            <div style="font-size:24px;color:var(--text-muted)">=</div>
+            <div><span style="font-size:12px;color:var(--text-muted)">Total</span><div style="font-size:18px;font-weight:700;color:var(--accent)" id="rev-total">2</div></div>
+          </div>
+          <div class="cost-after">Saldo após processar: <strong id="rev-after">∞ Ilimitado</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ TEXT PAGE ============ -->
+    <div id="page-text" class="hidden">
+      <div class="page-header">
+        <h1>Camuflagem de <span>Texto</span></h1>
+        <div class="header-actions">
+          <div class="saldo-chip" id="saldo-text">⚡ Saldo: <strong>∞ Ilimitado</strong></div>
+        </div>
+      </div>
+
+      <div style="margin-bottom:24px">
+        <label style="font-size:14px;font-weight:700;display:block;margin-bottom:8px">Texto original</label>
+        <textarea class="ws-textarea" id="text-input" placeholder="Cole ou digite seu texto aqui" style="min-height:200px;grid-column:auto;resize:vertical;font-size:14px;line-height:1.6" oninput="textUpdateCount()"></textarea>
+        <div style="text-align:right;font-size:12px;color:var(--text-muted);margin-top:4px"><span id="text-char-count">0</span>/5000</div>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:center;margin:24px 0">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" style="animation:floatSlow 2s ease infinite"><path d="M8 16h16M16 8v16" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/><rect x="4" y="4" width="24" height="24" rx="6" stroke="var(--accent)" stroke-width="1.5" opacity="0.3"/></svg>
+      </div>
+
+      <div style="margin-bottom:24px">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+          <label style="font-size:14px;font-weight:700">Texto camuflado</label>
+          <button class="btn-outline" onclick="textCopy()" id="text-copy-btn" style="font-size:12px;padding:6px 12px">📋 Copiar texto</button>
+        </div>
+        <textarea class="ws-textarea" id="text-output" placeholder="O resultado aparece aqui" style="min-height:200px;grid-column:auto;resize:vertical;font-size:14px;line-height:1.6" readonly></textarea>
+      </div>
+
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:16px 20px;background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:10px">
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M3 10h14M10 3v14" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round" opacity="0.6"/></svg>
+          <div>
+            <div class="toggle-label" style="font-weight:700">Caracteres alternativos</div>
+            <div class="toggle-desc">Usa formas visuais alternativas para a, e, o e também troca r e u. Pequenas diferenças visuais são possíveis.</div>
+          </div>
+        </div>
+        <button class="toggle" id="text-alt-toggle" onclick="this.classList.toggle('on')"></button>
+      </div>
+
+      <p style="font-size:12px;color:var(--text-muted);line-height:1.6;padding:12px 16px;background:var(--bg-card);border-radius:var(--radius-sm);border-left:3px solid var(--border)">URLs, e-mails, domínios, JSON e código são preservados. Para garantir a preservação de um trecho de código, envolva-o em crases (<code style="background:var(--bg-input);padding:2px 6px;border-radius:4px;font-size:11px">`</code>) ou blocos de código.</p>
+    </div>
+
+    <!-- ============ IMAGE PAGE ============ -->
+    <div id="page-image" class="hidden">
+      <div class="page-header">
+        <h1>Camuflagem de <span>Imagem</span></h1>
+        <div class="header-actions">
+          <button class="btn-outline">📋 Minhas configurações</button>
+          <button class="btn-outline">💾 Salvar configuração</button>
+          <div class="saldo-chip" id="saldo-image">⚡ Saldo: <strong>∞ Ilimitado</strong></div>
+        </div>
+      </div>
+
+      <div class="stepper">
+        <div class="stepper-line"><div class="stepper-line-fill" id="img-stepper-fill" style="width:0%"></div></div>
+        <div class="step active" id="img-step-1" onclick="imgGoToStep(1)">
+          <div class="step-num">1</div>
+          <div class="step-label">Passo 1</div>
+          <div class="step-title">Imagem</div>
+        </div>
+        <div class="step disabled" id="img-step-2" onclick="imgGoToStep(2)">
+          <div class="step-num">2</div>
+          <div class="step-label">Passo 2</div>
+          <div class="step-title">Nível e fundo</div>
+        </div>
+        <div class="step disabled" id="img-step-3" onclick="imgGoToStep(3)">
+          <div class="step-num">3</div>
+          <div class="step-label">Passo 3</div>
+          <div class="step-title">Revisar e processar</div>
+        </div>
+      </div>
+
+      <!-- Image Step 1: Upload -->
+      <div id="img-panel-1">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:16px">Envie suas imagens</h2>
+        <div class="upload-zone" id="img-upload-zone" onclick="document.getElementById('img-file-input').click()">
+          <input type="file" id="img-file-input" accept=".png,.jpg,.jpeg,.webp" multiple style="display:none">
+          <div class="orbit"><div class="orbit-ring"></div><div class="orbit-center">🖼</div></div>
+          <div class="format-tags">
+            <span class="format-tag">PNG</span><span class="format-tag">JPEG</span><span class="format-tag">WEBP</span>
+          </div>
+          <h3>Arraste suas imagens aqui</h3>
+          <p>ou <a>clique para selecionar</a></p>
+          <p class="limit">Tamanho máximo por arquivo: 50 MB</p>
+        </div>
+        <div class="file-list" id="img-file-list"></div>
+      </div>
+
+      <!-- Image Step 2: Level & Options -->
+      <div id="img-panel-2" class="hidden">
+
+        <!-- Preview area -->
+        <div class="preview-area">
+          <div class="preview-controls">
+            <div class="preview-zoom">
+              <button class="active" onclick="imgZoom(this)">Ajustar</button>
+              <button onclick="imgZoom(this)">100%</button>
+              <button onclick="imgZoom(this)">200%</button>
+              <button onclick="imgZoom(this)">400%</button>
+            </div>
+            <div class="preview-compare">
+              <button class="active">Antes</button>
+              <button>Depois</button>
+            </div>
+          </div>
+          <div class="preview-canvas"><span>Pré-visualização da imagem</span></div>
+          <div class="preview-info" id="img-preview-info">736×414 · 0 ms</div>
+        </div>
+
+        <!-- 01 - Nível de Camuflagem -->
+        <div class="img-section">
+          <div class="img-section-header">
+            <h3><span class="num">01</span> Nível de Camuflagem</h3>
+          </div>
+          <div class="img-section-body">
+            <div class="img-level-tabs" id="img-level-tabs">
+              <button class="img-level-tab active" onclick="imgSelectLevel(this,'Original')">Original</button>
+              <button class="img-level-tab" onclick="imgSelectLevel(this,'Leve')">Leve</button>
+              <button class="img-level-tab" onclick="imgSelectLevel(this,'Médio')">Médio</button>
+              <button class="img-level-tab" onclick="imgSelectLevel(this,'Alto')">Alto</button>
+              <button class="img-level-tab" onclick="imgSelectLevel(this,'Máximo')">Máximo</button>
+            </div>
+            <p class="section-desc" id="img-level-desc" style="margin-bottom:16px">Sem processamento principal.</p>
+
+            <div class="range-row">
+              <div class="range-header"><span>Pixelamento da imagem</span><span class="val" id="img-pixel-val">0%</span></div>
+              <input type="range" min="0" max="100" value="0" oninput="document.getElementById('img-pixel-val').textContent=this.value+'%'">
+            </div>
+
+            <div class="toggle-row">
+              <div><div class="toggle-label">Ruído de Pixel</div><div class="toggle-desc">Ruído fino e determinístico, sem alterar as cores.</div></div>
+              <button class="toggle" onclick="this.classList.toggle('on')"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 02 - Imagem de Camuflagem -->
+        <div class="img-section">
+          <div class="img-section-header" onclick="imgToggleSection('img-camo-body', this)">
+            <h3><span class="num">02</span> Imagem de Camuflagem</h3>
+            <button class="toggle" id="img-camo-toggle" onclick="event.stopPropagation();this.classList.toggle('on');document.getElementById('img-camo-body').classList.toggle('collapsed',!this.classList.contains('on'))"></button>
+          </div>
+          <div class="img-section-body collapsed" id="img-camo-body">
+            <div class="bg-options">
+              <button class="bg-option" onclick="imgSelectBg(this)">Gradiente</button>
+              <button class="bg-option" onclick="imgSelectBg(this)">Papel</button>
+              <button class="bg-option" onclick="imgSelectBg(this)">Bokeh</button>
+            </div>
+            <div class="img-upload-mini" onclick="this.querySelector('input').click()">
+              <input type="file" accept=".png,.jpg,.jpeg,.webp" style="display:none">
+              <div class="upload-icon">📤</div>
+              <div>
+                <div style="font-size:13px;font-weight:600">Nenhuma imagem enviada</div>
+                <div style="font-size:11px;color:var(--text-muted)">PNG, JPEG ou WebP</div>
+              </div>
+              <button class="btn-primary" style="margin-left:auto;padding:8px 14px;font-size:12px" onclick="event.stopPropagation()">Enviar imagem</button>
+            </div>
+            <div class="range-row" style="margin-top:12px">
+              <div class="range-header"><span>Visibilidade</span><span class="val" id="img-visibility-val">10%</span></div>
+              <input type="range" min="0" max="100" value="10" oninput="document.getElementById('img-visibility-val').textContent=this.value+'%'">
+            </div>
+          </div>
+        </div>
+
+        <!-- 03 - Excesso de Pele -->
+        <div class="img-section">
+          <div class="img-section-header" onclick="imgToggleSection('img-skin-body', this)">
+            <h3><span class="num">03</span> Excesso de Pele</h3>
+            <button class="toggle" id="img-skin-toggle" onclick="event.stopPropagation();this.classList.toggle('on');document.getElementById('img-skin-body').classList.toggle('collapsed',!this.classList.contains('on'))"></button>
+          </div>
+          <div class="img-section-body collapsed" id="img-skin-body">
+            <div class="area-tabs">
+              <button class="area-tab active" onclick="imgSelectArea(this)">Pele detectada</button>
+              <button class="area-tab" onclick="imgSelectArea(this)">Imagem inteira</button>
+            </div>
+            <div style="font-size:12px;color:var(--orange);margin-bottom:12px;padding:8px;border-left:3px solid var(--orange);background:var(--orange-soft);border-radius:0 var(--radius-sm) var(--radius-sm) 0" id="skin-warn">Detectando pele localmente...</div>
+            <div class="range-row">
+              <div class="range-header"><span>Intensidade</span><span class="val" id="img-skin-intensity">50%</span></div>
+              <input type="range" min="0" max="100" value="50" oninput="document.getElementById('img-skin-intensity').textContent=this.value+'%'">
+            </div>
+            <div class="toggle-row">
+              <div><div class="toggle-label">Reforçar efeito</div><div class="toggle-desc">Textura e suavização mais fortes, sem mudar o tom da pele.</div></div>
+              <button class="toggle" onclick="this.classList.toggle('on')"></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 04 - Microtextos -->
+        <div class="img-section">
+          <div class="img-section-header" onclick="imgToggleSection('img-micro-body', this)">
+            <h3><span class="num">04</span> Microtextos</h3>
+            <button class="toggle" id="img-micro-toggle" onclick="event.stopPropagation();this.classList.toggle('on');document.getElementById('img-micro-body').classList.toggle('collapsed',!this.classList.contains('on'))"></button>
+          </div>
+          <div class="img-section-body collapsed" id="img-micro-body">
+            <div style="margin-bottom:12px">
+              <label style="font-size:12px;color:var(--text-muted);display:block;margin-bottom:4px;font-weight:600">Texto</label>
+              <input type="text" class="ws-select" placeholder="CLOAKADS" value="" style="width:100%">
+            </div>
+            <div class="range-row">
+              <div class="range-header"><span>Tamanho</span><span class="val" id="img-micro-size">3 px</span></div>
+              <input type="range" min="1" max="20" value="3" oninput="document.getElementById('img-micro-size').textContent=this.value+' px'">
+            </div>
+            <div class="range-row">
+              <div class="range-header"><span>Opacidade</span><span class="val" id="img-micro-opacity">1.0%</span></div>
+              <input type="range" min="0" max="100" value="10" step="1" oninput="document.getElementById('img-micro-opacity').textContent=(this.value/10).toFixed(1)+'%'">
+              <div style="display:flex;align-items:center;gap:6px;margin-top:4px;justify-content:flex-end">
+                <span style="font-size:11px;color:var(--text-muted)">valor exato</span>
+                <input type="number" class="inline-input" value="1" min="0" max="100" step="0.1">
+                <span style="font-size:11px;color:var(--text-muted)">%</span>
+              </div>
+            </div>
+            <div class="range-row">
+              <div class="range-header"><span>Densidade</span><span class="val" id="img-micro-density">40%</span></div>
+              <input type="range" min="0" max="100" value="40" oninput="document.getElementById('img-micro-density').textContent=this.value+'%'">
+            </div>
+            <p style="font-size:11px;color:var(--text-muted);margin-top:8px;line-height:1.5">Aplicado como variação mínima de luminosidade, sem sombra, borda ou brilho. Não há garantia de leitura ou de não-leitura por sistemas automáticos.</p>
+          </div>
+        </div>
+
+        <!-- 05 - Tratamento de Texto e Preços -->
+        <div class="img-section">
+          <div class="img-section-header" onclick="imgToggleSection('img-text-body', this)">
+            <h3><span class="num">05</span> Tratamento de Texto e Preços</h3>
+            <button class="toggle" id="img-text-toggle" onclick="event.stopPropagation();this.classList.toggle('on');document.getElementById('img-text-body').classList.toggle('collapsed',!this.classList.contains('on'))"></button>
+          </div>
+          <div class="img-section-body collapsed" id="img-text-body">
+            <div style="display:flex;gap:12px">
+              <button class="btn-secondary" style="flex:1;justify-content:center"><span>🔍</span> Detectar textos</button>
+              <button class="btn-secondary" style="flex:1;justify-content:center"><span>✂</span> Selecionar região</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 06 - Limpeza de Metadados -->
+        <div class="img-section">
+          <div class="img-section-header">
+            <h3><span class="num">06</span> Limpeza de Metadados</h3>
+          </div>
+          <div class="img-section-body">
+            <div class="toggle-row" style="border-bottom:none;padding-bottom:16px">
+              <div><div class="toggle-label" style="font-weight:600">Remover metadados ao exportar</div><div class="toggle-desc">Remove EXIF, GPS, datas, câmera, XMP, IPTC e comentários.</div></div>
+              <button class="toggle on" onclick="this.classList.toggle('on')"></button>
+            </div>
+            <div class="format-tabs" id="img-format-tabs">
+              <button class="format-tab active" onclick="imgSelectFormat(this)">PNG</button>
+              <button class="format-tab" onclick="imgSelectFormat(this)">JPEG</button>
+              <button class="format-tab" onclick="imgSelectFormat(this)">WebP</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Image Step 3: Review -->
+      <div id="img-panel-3" class="hidden">
+        <h2 style="font-size:18px;font-weight:700;margin-bottom:16px">Confira antes de processar</h2>
+        <div class="review-card">
+          <div class="review-row"><span class="label">Imagem</span><span class="value" id="img-rev-file">—</span><button class="edit-btn" onclick="imgGoToStep(1)">Editar</button></div>
+          <div class="review-row"><span class="label">Nível</span><span class="value accent" id="img-rev-level">Original</span><button class="edit-btn" onclick="imgGoToStep(2)">Editar</button></div>
+          <div class="review-row"><span class="label">Imagem de Camuflagem</span><span class="value" id="img-rev-camo">Nenhum</span><button class="edit-btn" onclick="imgGoToStep(2)">Editar</button></div>
+        </div>
+        <div class="cost-summary">
+          <div class="cost-value">1 crédito por imagem</div>
+          <div class="cost-after">Saldo após camuflar: <strong id="img-rev-after">∞ Ilimitado</strong></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============ CLOAKER MODULE ============ -->
+    <div id="page-cloaker" class="hidden">
+
+      <!-- CLK Dashboard -->
+      <div id="clk-dashboard">
+        <div class="page-header"><h1>Cloaker</h1></div>
+        <p style="color:var(--text-secondary);margin:-20px 0 24px;font-size:14px">Quem chega aos seus links, quem vai para a oferta e quem fica na página segura.</p>
+        <div class="img-section" style="padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;justify-content:space-between">
+          <div><span style="font-size:13px;font-weight:600">Requisições do mês</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px">Renova em 26/01/2027</div></div>
+          <span style="font-size:18px;font-weight:800">0 <span style="color:var(--text-muted);font-weight:400;font-size:14px">/ 50.000</span></span>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:24px">
+          <button class="btn-primary" onclick="cloakerNav('clk-new-campaign',event)">+ Nova campanha</button>
+          <div style="margin-left:auto;display:flex;gap:4px">
+            <button class="btn-secondary" style="padding:8px 16px;font-size:12px;font-weight:700;background:var(--accent);color:#030806;border:none;border-radius:var(--radius-sm)">7 dias</button>
+            <button class="btn-secondary" style="padding:8px 16px;font-size:12px">30 dias</button>
+          </div>
+        </div>
+        <div style="background:var(--bg-glass);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:var(--radius);padding:40px;text-align:center;margin-bottom:24px;min-height:140px">
+          <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">
+            <span style="display:inline-block;width:20px;height:1px;background:var(--accent);margin-top:5px;opacity:0.3"></span>
+            <span style="display:inline-block;width:40px;height:1px;background:var(--accent);margin-top:5px;opacity:0.15"></span>
+            <span style="display:inline-block;width:30px;height:1px;background:var(--accent);margin-top:5px;opacity:0.1"></span>
+          </div>
+          <span style="color:var(--text-muted);font-size:13px">Gráfico de requisições aparecerá aqui</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
+          <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Visitas</span><span style="font-size:16px;opacity:0.4">📊</span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px">0</div><div style="font-size:11px;color:var(--text-muted)">Hoje: 0</div></div>
+          <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Foram para a oferta</span><span style="font-size:16px;opacity:0.4">✅</span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px;color:var(--accent)">0%<span style="font-size:14px;color:var(--text-muted);font-weight:400;margin-left:4px">0</span></div><div style="font-size:11px;color:var(--text-muted)">Viram a sua página de oferta</div></div>
+          <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Ficaram na página segura</span><span style="font-size:16px;opacity:0.4">🚫</span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px">0%</div><div style="font-size:11px;color:var(--text-muted)">Ninguém ficou de fora</div></div>
+          <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Campanhas ativas</span><span style="font-size:16px;opacity:0.4">📋</span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px">0<span style="font-size:14px;color:var(--text-muted);font-weight:400;margin-left:4px">/ 0</span></div><div style="font-size:11px;color:var(--text-muted)">Domínios no ar: 0</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="img-section"><h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Campanhas</h3><div style="display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;color:var(--text-secondary);font-size:13px" onclick="cloakerNav('clk-new-campaign',event)"><span>📋</span> Crie a sua primeira campanha <span style="margin-left:auto;opacity:0.5">›</span></div></div>
+          <div class="img-section"><h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Por que ficaram de fora</h3><div style="display:flex;align-items:center;gap:10px;padding:10px 0;color:var(--text-muted);font-size:13px"><span style="color:var(--accent)">✅</span> Sem visitas neste período.</div></div>
+        </div>
+      </div>
+
+      <!-- CLK Campaigns -->
+      <div id="clk-campaigns" class="hidden">
+        <div class="page-header"><h1>Campanhas</h1></div>
+        <p style="color:var(--text-secondary);margin:-20px 0 20px;font-size:14px">Proteja o link do seu anúncio com filtros de tráfego e página segura</p>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+          <button class="btn-primary" onclick="cloakerNav('clk-new-campaign',event)">+ Nova campanha</button>
+          <div style="display:flex;gap:0;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border);margin-left:0">
+            <button class="img-level-tab active" style="padding:8px 16px;min-width:60px;font-size:12px">Todas</button>
+            <button class="img-level-tab" style="padding:8px 16px;min-width:60px;font-size:12px">Ativas</button>
+            <button class="img-level-tab" style="padding:8px 16px;min-width:60px;font-size:12px">Pausadas</button>
+          </div>
+          <input type="text" class="ws-select" placeholder="Pesquisar por nome" style="flex:1;min-width:200px">
+          <select class="ws-select" style="min-width:180px">
+            <option>Todas as networks</option>
+            <option>Facebook</option><option>Instagram</option><option>Google Ads</option>
+            <option>TikTok</option><option>Bing Ads</option><option>Kwai</option>
+            <option>Mgid</option><option>Taboola</option><option>Pinterest</option>
+            <option>Yandex</option><option>Outbrain</option><option>SMS</option>
+            <option>Revcontent</option><option>Newsbreak</option><option>Adskeeper</option>
+          </select>
+        </div>
+        <div class="img-section" style="padding:0;overflow:hidden">
+          <div style="display:grid;grid-template-columns:1fr 2fr 1fr 1fr;padding:14px 20px;border-bottom:1px solid var(--border);font-size:12px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">
+            <span>Criada em</span><span>Nome</span><span>Network</span><span>Status</span>
+          </div>
+          <div style="text-align:center;padding:60px 20px">
+            <div style="font-size:48px;margin-bottom:12px;opacity:0.3">🔗</div>
+            <div style="font-size:15px;font-weight:700;margin-bottom:6px">Nenhuma campanha criada ainda</div>
+            <div style="font-size:13px;color:var(--text-muted)">Crie sua primeira campanha pra proteger o link do seu anúncio</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLK New Campaign -->
+      <div id="clk-new-campaign" class="hidden">
+        <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px"><a href="#" onclick="cloakerNav('clk-campaigns',event);return false" style="color:var(--accent);text-decoration:none">Campanhas</a> › Criar no modo avançado</div>
+        <div class="page-header" style="margin-bottom:8px"><h1>Criar campanha</h1></div>
+        <p style="color:var(--text-secondary);margin-bottom:24px;font-size:14px">Monte páginas, networks e filtros da campanha.</p>
+
+        <!-- Detalhes -->
+        <div class="img-section">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Detalhes</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Defina o nome e se a campanha fica ativa.</p>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Nome *</label>
+          <input type="text" class="ws-select" placeholder="Nome da campanha" style="width:100%;margin-bottom:12px">
+          <div class="toggle-row" style="border-bottom:none;padding:8px 0 0"><div><div class="toggle-label">Status (Ativada)</div></div><button class="toggle on" onclick="this.classList.toggle('on')"></button></div>
+        </div>
+
+        <!-- Páginas -->
+        <div class="img-section">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Páginas</h3>
+          <label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px;margin-top:12px">Página segura * <span style="font-size:11px;color:var(--text-muted);font-weight:400">Conteúdo mostrado para bots, revisores e tráfego bloqueado</span></label>
+          <input type="text" class="ws-select" placeholder="https://exemplo.com" style="width:100%;margin-bottom:12px">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Modo de exibição</div>
+          <div style="display:flex;gap:12px;margin-bottom:20px">
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="safe-mode" style="accent-color:var(--accent)"> Mostrar conteúdo</label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="safe-mode" checked style="accent-color:var(--accent)"> Redirecionar</label>
+          </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">
+            <label style="font-size:13px;font-weight:600">Página de oferta * <span style="font-size:11px;color:var(--text-muted);font-weight:400">Sua página de vendas</span></label>
+            <div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--text-muted)">Teste A/B</span><button class="toggle" onclick="this.classList.toggle('on')" style="width:36px;height:20px"></button></div>
+          </div>
+          <input type="text" class="ws-select" placeholder="https://exemplo.com" style="width:100%;margin-bottom:12px">
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">Modo de exibição</div>
+          <div style="display:flex;gap:12px">
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="offer-mode" style="accent-color:var(--accent)"> Mostrar conteúdo</label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="offer-mode" checked style="accent-color:var(--accent)"> Redirecionar</label>
+          </div>
+        </div>
+
+        <!-- Link da campanha -->
+        <div class="img-section">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Link da campanha</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Domínio e final do endereço que vão no anúncio.</p>
+          <div style="display:grid;grid-template-columns:2fr 1fr;gap:12px">
+            <div><label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Domínio *</label><select class="ws-select" style="width:100%"><option>Selecione um domínio</option></select></div>
+            <div><label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Slug do link</label><input type="text" class="ws-select" placeholder="automático" style="width:100%"></div>
+          </div>
+          <div style="margin-top:12px;padding:10px 14px;border-radius:var(--radius-sm);background:rgba(255,179,71,0.06);border:1px solid rgba(255,179,71,0.15);font-size:12px;color:var(--orange);display:flex;align-items:center;gap:8px">⚠ Você ainda não tem domínio ativo. <button class="btn-secondary" style="padding:6px 12px;font-size:11px;margin-left:auto;border-color:var(--orange);color:var(--orange)">Cadastrar domínio</button></div>
+        </div>
+
+        <!-- Network -->
+        <div class="img-section">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Network</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Plataformas onde o link será anunciado.</p>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px" id="clk-networks">
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📘</span><span class="card-label">Facebook</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📊</span><span class="card-label">Google Ads</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">🎵</span><span class="card-label">TikTok</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">🔍</span><span class="card-label">Bing Ads</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📱</span><span class="card-label">Kwai</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📰</span><span class="card-label">Mgid</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📺</span><span class="card-label">Taboola</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📌</span><span class="card-label">Pinterest</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">🔎</span><span class="card-label">Yandex</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📡</span><span class="card-label">Outbrain</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">💬</span><span class="card-label">SMS</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📢</span><span class="card-label">Revcontent</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📰</span><span class="card-label">Newsbreak</span></button>
+            <button class="option-card" onclick="this.classList.toggle('selected')" style="padding:14px;text-align:left;display:flex;align-items:center;gap:10px"><span style="font-size:18px">📢</span><span class="card-label">Adskeeper</span></button>
+          </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="img-section">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Filtros</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Controles gerais de bloqueio, independentes da network.</p>
+          <div class="toggle-row"><div><div class="toggle-label">Bloquear bots conhecidos</div><div class="toggle-desc">Bloqueia crawlers e bots conhecidos.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <div class="toggle-row"><div><div class="toggle-label">Bloquear Proxy/VPN</div><div class="toggle-desc">Bloqueia conexões via proxy, VPN ou Tor.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <div class="toggle-row"><div><div class="toggle-label">Bloquear ferramentas de espionagem</div><div class="toggle-desc">Impede ferramentas usadas para espionar anúncios.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <div class="toggle-row"><div><div class="toggle-label">Em review</div><div class="toggle-desc">Força a página segura para todo o tráfego (modo review).</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+        </div>
+
+        <!-- Detecção avançada -->
+        <div class="img-section">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">Detecção avançada</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Camadas extras de proteção do CloakDR, checadas antes de liberar a oferta.</p>
+          <div class="toggle-row"><div><div class="toggle-label">Datacenter / Cloud (PTR)</div><div class="toggle-desc">Reverse DNS de AWS, GCP, Azure, Hetzner etc.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <div class="toggle-row"><div><div class="toggle-label">ASN de datacenter / hosting</div><div class="toggle-desc">Via Team Cymru (ASN + organização).</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <div class="toggle-row"><div><div class="toggle-label">Headers estritos (sec-ch-ua)</div><div class="toggle-desc">Exige client hints consistentes.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <div class="toggle-row"><div><div class="toggle-label">Exigir navegador real</div><div class="toggle-desc">Checa headers que só browser envia.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+          <div class="toggle-row"><div><div class="toggle-label">JS Challenge + fingerprint</div><div class="toggle-desc">Exige interação real e checagens do navegador antes de mostrar a oferta.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+        </div>
+
+        <!-- País / Estado / Cidade / Dispositivo -->
+        <div class="img-section">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">País</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Só visitantes destes países veem a oferta.</p>
+          <select class="ws-select" style="width:100%"><option>Todos os países</option><option>Brasil</option><option>Portugal</option><option>EUA</option><option>Argentina</option><option>México</option><option>Colômbia</option></select>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="img-section"><h3 style="font-size:14px;font-weight:700;margin-bottom:8px">Estado</h3><div style="display:flex;gap:8px"><input type="text" class="ws-select" placeholder="Ex: São Paulo" style="flex:1"><button class="btn-secondary" style="padding:8px 14px;font-size:12px">+ Adicionar</button></div></div>
+          <div class="img-section"><h3 style="font-size:14px;font-weight:700;margin-bottom:8px">Cidade</h3><div style="display:flex;gap:8px"><input type="text" class="ws-select" placeholder="Ex: Campinas" style="flex:1"><button class="btn-secondary" style="padding:8px 14px;font-size:12px">+ Adicionar</button></div></div>
+        </div>
+        <div class="img-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><h3 style="font-size:16px;font-weight:700">Dispositivo</h3><div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--text-muted)">Permitir</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px">
+            <button class="option-card selected" onclick="this.classList.toggle('selected')" style="padding:16px"><div class="card-icon">📱</div><div class="card-label">Celular</div></button>
+            <button class="option-card selected" onclick="this.classList.toggle('selected')" style="padding:16px"><div class="card-icon">📱</div><div class="card-label">Tablet</div></button>
+            <button class="option-card selected" onclick="this.classList.toggle('selected')" style="padding:16px"><div class="card-icon">💻</div><div class="card-label">Computador</div></button>
+          </div>
+        </div>
+
+        <!-- Idioma / Parâmetros URL / User agent / Navegador / SO / Referência / ISP / Rede / IP -->
+        <div class="img-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px"><h3 style="font-size:16px;font-weight:700">Idioma do navegador</h3></div>
+          <select class="ws-select" style="width:100%"><option>Todos os idiomas</option><option>Português</option><option>Inglês</option><option>Espanhol</option><option>Francês</option></select>
+        </div>
+        <div class="img-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="font-size:16px;font-weight:700">Parâmetros de URL</h3><div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--text-muted)">Permitir</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Exija parâmetros específicos na URL.</p>
+          <div style="display:grid;grid-template-columns:2fr 1fr 2fr auto;gap:8px;align-items:end;margin-bottom:12px">
+            <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Parâmetro</div><input type="text" class="ws-select" placeholder="utm_source" style="width:100%"></div>
+            <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Condição</div><select class="ws-select" style="width:100%"><option>Igual</option><option>Contém</option><option>Começa com</option><option>Termina com</option><option>Existe</option></select></div>
+            <div><div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Valor</div><input type="text" class="ws-select" placeholder="google" style="width:100%"></div>
+            <button class="btn-secondary" style="padding:8px 10px;font-size:12px;color:var(--red)">✕</button>
+          </div>
+          <button class="btn-secondary" style="padding:8px 14px;font-size:12px;margin-bottom:12px">+ Adicionar parâmetro</button>
+          <div style="font-size:13px;font-weight:600;margin-bottom:8px">Modo de comparação</div>
+          <div style="display:flex;gap:12px;margin-bottom:12px">
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="param-mode" style="accent-color:var(--accent)"> <div><div style="font-weight:600">Todos</div><div style="font-size:11px;color:var(--text-muted)">A requisição só passa se todos baterem.</div></div></label>
+            <label style="display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer"><input type="radio" name="param-mode" checked style="accent-color:var(--accent)"> <div><div style="font-weight:600">Algum</div><div style="font-size:11px;color:var(--text-muted)">A requisição passa se pelo menos um bater.</div></div></label>
+          </div>
+          <div class="toggle-row" style="border:none;padding:4px 0"><div><div class="toggle-label">Remover parâmetros</div><div class="toggle-desc">Limpa os parâmetros da URL depois do filtro.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+        </div>
+        <div class="img-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="font-size:16px;font-weight:700">User agent (trechos)</h3><div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--text-muted)">Permitir</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+          <div style="display:flex;gap:8px;margin-bottom:10px"><input type="text" class="ws-select" placeholder="Ex: Instagram" style="flex:1"><button class="btn-secondary" style="padding:8px 14px;font-size:12px">+ Adicionar</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ Instagram</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ FBAN/</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ FBAV/</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ TikTok</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ WhatsApp</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ Googlebot</button></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="img-section">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="font-size:14px;font-weight:700">Navegador</h3><div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--text-muted)">Permitir</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Chrome</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Safari</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Firefox</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Edge</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Opera</button></div>
+          </div>
+          <div class="img-section">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="font-size:14px;font-weight:700">Sistema operacional</h3><div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--text-muted)">Permitir</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Windows</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Android</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ iOS</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ macOS</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Linux</button></div>
+          </div>
+        </div>
+        <div class="img-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="font-size:16px;font-weight:700">Referência</h3><div style="display:flex;align-items:center;gap:6px"><span style="font-size:12px;color:var(--text-muted)">Permitir</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+          <div style="display:flex;gap:8px;margin-bottom:10px"><input type="text" class="ws-select" placeholder="facebook.com" style="flex:1"><button class="btn-secondary" style="padding:8px 14px;font-size:12px">+ Adicionar</button></div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ facebook.com</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ instagram.com</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ google.com</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ tiktok.com</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ youtube.com</button><button class="btn-secondary" style="padding:4px 12px;font-size:11px">+ bing.com</button></div>
+          <div class="toggle-row" style="border:none;padding:4px 0"><div><div class="toggle-label">Bloquear referência vazia</div><div class="toggle-desc">Bloqueia quem abre o link direto, sem site de origem.</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+          <div class="img-section">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="font-size:14px;font-weight:700">ISP / operadora</h3><div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--text-muted)">Permitir</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+            <div style="display:flex;gap:6px;flex-wrap:wrap"><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Claro</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Vivo</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ TIM</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Oi</button><button class="btn-secondary" style="padding:4px 10px;font-size:11px">+ Movistar</button></div>
+          </div>
+          <div class="img-section">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><h3 style="font-size:14px;font-weight:700">Tipo de rede</h3><div style="display:flex;align-items:center;gap:6px"><span style="font-size:11px;color:var(--text-muted)">Permitir</span><button class="toggle on" onclick="this.classList.toggle('on')"></button></div></div>
+            <div style="display:flex;gap:8px"><button class="option-card selected" onclick="this.classList.toggle('selected')" style="padding:10px;font-size:12px"><div class="card-label">Residencial (ISP)</div></button><button class="option-card selected" onclick="this.classList.toggle('selected')" style="padding:10px;font-size:12px"><div class="card-label">Móvel · 4G/5G</div></button><button class="option-card" onclick="this.classList.toggle('selected')" style="padding:10px;font-size:12px"><div class="card-label">Datacenter / Cloud</div></button></div>
+          </div>
+        </div>
+        <div class="img-section">
+          <h3 style="font-size:16px;font-weight:700;margin-bottom:4px">IP</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">Liste IPs na blacklist (sempre página segura) ou na whitelist (só eles passam).</p>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div><div style="font-size:13px;font-weight:600;margin-bottom:6px">Blacklist</div><div style="display:flex;gap:8px"><input type="text" class="ws-select" placeholder="Ex: 203.0.113.10" style="flex:1"><button class="btn-secondary" style="padding:8px 14px;font-size:12px">+ Adicionar</button></div></div>
+            <div><div style="font-size:13px;font-weight:600;margin-bottom:6px">Whitelist</div><div style="display:flex;gap:8px"><input type="text" class="ws-select" placeholder="203.0.113.10" style="flex:1"><button class="btn-secondary" style="padding:8px 14px;font-size:12px">+ Adicionar</button></div></div>
+          </div>
+        </div>
+
+        <!-- Bottom actions -->
+        <div style="display:flex;align-items:center;gap:16px;margin-top:24px;padding-top:16px;border-top:1px solid var(--border)">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text-muted);flex:1">
+            <span style="font-weight:600;color:var(--text-primary)">Visitante</span> → <span>0 regras ativas</span> → <span style="color:var(--accent);font-weight:600">Oferta</span> / Página segura
+          </div>
+          <button class="btn-secondary" onclick="cloakerNav('clk-campaigns',event)">Cancelar</button>
+          <button class="btn-primary">Criar campanha</button>
+        </div>
+      </div>
+
+      <!-- CLK Requests -->
+      <div id="clk-requests" class="hidden">
+        <div class="page-header"><h1>Requisições</h1></div>
+        <p style="color:var(--text-secondary);margin:-20px 0 20px;font-size:14px">Cada visita avaliada: o que foi liberado, o que foi bloqueado e por quê. Mantidas por 30 dias.</p>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+          <select class="ws-select" style="min-width:180px"><option>Todas as campanhas</option></select>
+          <select class="ws-select" style="min-width:150px"><option>Todos os status</option><option>Liberada</option><option>Bloqueada</option></select>
+          <button class="btn-secondary" style="padding:8px 16px;font-size:12px">🔄 Recarregar</button>
+          <button class="btn-primary" style="padding:8px 16px;font-size:12px">🔽 Filtros</button>
+        </div>
+        <div class="img-section" style="padding:0;overflow:hidden">
+          <div style="display:grid;grid-template-columns:repeat(9,1fr);padding:14px 20px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">
+            <span>Data</span><span>Status</span><span>Campanha</span><span>Página</span><span>Dispositivo</span><span>Sistema</span><span>Navegador</span><span>Localização</span><span>Domínio</span>
+          </div>
+          <div style="text-align:center;padding:60px 20px">
+            <div style="font-size:13px;color:var(--text-muted)">Nenhuma requisição ainda.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLK Reports -->
+      <div id="clk-reports" class="hidden">
+        <div class="page-header"><h1>Relatórios</h1></div>
+        <p style="color:var(--text-secondary);margin:-20px 0 20px;font-size:14px">Visitas avaliadas no período, por campanha ou todas.</p>
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+          <select class="ws-select" style="min-width:180px"><option>Todas as campanhas</option></select>
+          <div style="display:flex;gap:0;border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--border)">
+            <button class="img-level-tab active" style="padding:8px 14px;font-size:12px">Hoje</button>
+            <button class="img-level-tab" style="padding:8px 14px;font-size:12px">Ontem</button>
+            <button class="img-level-tab" style="padding:8px 14px;font-size:12px">7 dias</button>
+            <button class="img-level-tab" style="padding:8px 14px;font-size:12px">30 dias</button>
+            <button class="img-level-tab" style="padding:8px 14px;font-size:12px">Personalizado</button>
+          </div>
+        </div>
+        <div class="img-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+            <div><div style="font-size:14px;font-weight:700">Requisições por hora</div><div style="font-size:12px;color:var(--text-muted)">Quantidade de requisições por hora</div></div>
+            <div style="display:flex;gap:24px;text-align:center">
+              <div><div style="font-size:11px;color:var(--text-muted);font-weight:600">Todas</div><div style="font-size:22px;font-weight:800">0</div></div>
+              <div><div style="font-size:11px;color:var(--text-muted);font-weight:600">Aceitas</div><div style="font-size:22px;font-weight:800;color:var(--accent)">0</div></div>
+              <div><div style="font-size:11px;color:var(--text-muted);font-weight:600">Bloqueadas</div><div style="font-size:22px;font-weight:800;color:var(--red)">0</div></div>
+            </div>
+          </div>
+          <div style="text-align:center;padding:40px 20px;border:1px dashed var(--border);border-radius:var(--radius-sm)">
+            <span style="color:var(--text-muted);font-size:13px">Nenhum dado encontrado</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- CLK Domains -->
+      <div id="clk-domains" class="hidden">
+        <div class="page-header"><h1>Domínios <span style="font-size:16px;color:var(--text-muted);font-weight:400">(0/2)</span></h1></div>
+        <p style="color:var(--text-secondary);margin:-20px 0 20px;font-size:14px">Cadastre o domínio que vai aparecer nos seus links e use em quantas campanhas quiser.</p>
+        <div style="margin-bottom:20px"><button class="btn-primary">+ Adicionar domínio</button></div>
+        <div style="text-align:center;padding:60px 20px">
+          <div style="font-size:48px;margin-bottom:12px;opacity:0.3">🌐</div>
+          <div style="font-size:15px;font-weight:700;margin-bottom:6px">Nenhum domínio cadastrado</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px">Adicione um subdomínio seu (ex.: promo.seusite.com) para gerar links nas campanhas.</div>
+          <button class="btn-primary">+ Adicionar domínio</button>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Bottom bar -->
+  <div class="bottom-bar">
+    <div class="msg" id="bottom-msg">Adicione pelo menos um vídeo para continuar.</div>
+    <button class="btn-secondary hidden" id="btn-back" onclick="currentBack()">Voltar</button>
+    <button class="btn-primary" id="btn-next" onclick="currentNext()" disabled>Continuar</button>
+  </div>
+</div>
+
+<!-- Processing overlay -->
+<div class="processing-overlay hidden" id="processing">
+  <div class="processing-box">
+    <div class="processing-spinner"></div>
+    <h3 style="margin-bottom:8px" id="process-title">Processando...</h3>
+    <p style="font-size:13px;color:var(--text-muted)" id="process-status">Aplicando camuflagem...</p>
+    <div class="credit-bar" style="margin-top:16px;height:6px"><div class="credit-bar-fill" id="process-bar" style="width:0%"></div></div>
+  </div>
+</div>
+
+<script>
+let activePage = 'video';
+
+const currentUser = 'rodrigodrp9@gmail.com';
+const isUnlimited = true;
+const state = { step: 1, files: [], disguise: null, credits: isUnlimited ? Infinity : 100, level: 'Sutil', audioOn: false };
+const imgState = { step: 1, files: [], level: 'Original', format: 'PNG' };
+
+const IMG_LEVEL_DESCS = {
+  'Original': 'Sem processamento principal.',
+  'Leve': 'Linhas finas, interferência e grão discretos.',
+  'Médio': 'Textura mais presente, grão e interferência mais perceptíveis.',
+  'Alto': 'Textura digital evidente, maior interação entre os padrões.',
+  'Máximo': 'Processamento intenso, sem formar manchas ou faixas grossas.'
+};
+
+let activeModule = 'studio';
+
+function toggleSidebar() { document.getElementById('sidebar').classList.toggle('closed'); }
+
+function switchModule(mod, el) {
+  el.parentElement.querySelectorAll('.module-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  activeModule = mod;
+  document.getElementById('sidebar-studio').classList.toggle('hidden', mod !== 'studio');
+  document.getElementById('sidebar-cloaker').classList.toggle('hidden', mod !== 'cloaker');
+  document.getElementById('page-video').classList.add('hidden');
+  document.getElementById('page-image').classList.add('hidden');
+  document.getElementById('page-text').classList.add('hidden');
+  document.getElementById('page-cloaker').classList.add('hidden');
+  if (mod === 'studio') {
+    activePage = 'video';
+    document.getElementById('page-video').classList.remove('hidden');
+    document.querySelectorAll('#nav-camo a').forEach(a => a.classList.remove('active'));
+    document.getElementById('nav-video').classList.add('active');
+    document.querySelector('.bottom-bar').classList.remove('hidden');
+  } else if (mod === 'cloaker') {
+    activePage = 'cloaker';
+    document.getElementById('page-cloaker').classList.remove('hidden');
+    document.querySelector('.bottom-bar').classList.add('hidden');
+    cloakerShowPage('clk-dashboard');
+    document.querySelectorAll('#nav-cloaker a').forEach(a => a.classList.remove('active'));
+    document.getElementById('nav-clk-dash').classList.add('active');
+  }
+  document.getElementById('content').scrollTop = 0;
+  updateBottomBar();
+}
+
+function cloakerNav(page, e) {
+  if (e) e.preventDefault();
+  document.querySelectorAll('#nav-cloaker a').forEach(a => a.classList.remove('active'));
+  const navMap = { 'clk-dashboard': 'nav-clk-dash', 'clk-campaigns': 'nav-clk-camp', 'clk-requests': 'nav-clk-req', 'clk-reports': 'nav-clk-reports', 'clk-domains': 'nav-clk-domains' };
+  if (navMap[page]) document.getElementById(navMap[page]).classList.add('active');
+  cloakerShowPage(page);
+  document.getElementById('content').scrollTop = 0;
+}
+function cloakerShowPage(page) {
+  ['clk-dashboard','clk-campaigns','clk-new-campaign','clk-requests','clk-reports','clk-domains'].forEach(id => {
+    document.getElementById(id).classList.toggle('hidden', id !== page);
+  });
+}
+
+function navigateTo(page, e) {
+  e.preventDefault();
+  document.querySelectorAll('#nav-camo a').forEach(a => a.classList.remove('active'));
+  e.currentTarget.classList.add('active');
+  activePage = page;
+  document.getElementById('page-video').classList.toggle('hidden', page !== 'video');
+  document.getElementById('page-image').classList.toggle('hidden', page !== 'image');
+  document.getElementById('page-text').classList.toggle('hidden', page !== 'text');
+  document.getElementById('page-cloaker').classList.add('hidden');
+  document.querySelector('.bottom-bar').classList.remove('hidden');
+  updateBottomBar();
+  document.getElementById('content').scrollTop = 0;
+}
+
+function currentNext() { if (activePage === 'video') nextStep(); else if (activePage === 'image') imgNextStep(); else if (activePage === 'text') textCamouflage(); else return; }
+function currentBack() { if (activePage === 'video') prevStep(); else if (activePage === 'image') imgPrevStep(); else return; }
+
+/* ========== VIDEO LOGIC ========== */
+const uploadZone = document.getElementById('upload-zone');
+const fileInput = document.getElementById('file-input');
+const disguiseInput = document.getElementById('disguise-input');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('dragover'); handleFiles(e.dataTransfer.files); });
+fileInput.addEventListener('change', e => handleFiles(e.target.files));
+disguiseInput.addEventListener('change', e => handleDisguise(e.target.files[0]));
+
+function handleFiles(fileList) {
+  for (const f of fileList) {
+    const ext = f.name.split('.').pop().toLowerCase();
+    if (['mp4','mov','avi','webm','mkv'].includes(ext)) state.files.push({ name: f.name, size: f.size });
+  }
+  renderFiles(); updateBottomBar();
+}
+function handleDisguise(file) { if (!file) return; state.disguise = { name: file.name, size: file.size }; renderDisguise(); }
+function renderFiles() {
+  document.getElementById('file-list').innerHTML = state.files.map((f, i) => `<div class="file-item"><span class="file-icon">🎬</span><div class="file-info"><div class="file-name">${f.name}</div><div class="file-size">${fmtSize(f.size)}</div><div class="file-progress"><div class="file-progress-fill" style="width:100%"></div></div></div><span class="file-status done">Pronto</span><button class="file-remove" onclick="removeFile(${i})">✕</button></div>`).join('');
+}
+function renderDisguise() {
+  const el = document.getElementById('disguise-file');
+  if (!state.disguise) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="file-item"><span class="file-icon">🖼</span><div class="file-info"><div class="file-name">${state.disguise.name}</div><div class="file-size">${fmtSize(state.disguise.size)}</div></div><span class="file-status done">Pronto</span><button class="file-remove" onclick="state.disguise=null;renderDisguise()">✕</button></div>`;
+}
+function removeFile(i) { state.files.splice(i, 1); renderFiles(); updateBottomBar(); }
+function fmtSize(b) { return b < 1024 ? b+' B' : b < 1048576 ? (b/1024).toFixed(1)+' KB' : (b/1048576).toFixed(1)+' MB'; }
+function getCostPerVideo() { return state.audioOn ? 3 : 2; }
+
+function selectLevel2(el, name) {
+  document.querySelectorAll('#level-grid .option-card').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+  state.level = name;
+  document.getElementById('custom-options').classList.toggle('hidden', name !== 'Personalizado');
+  updateBottomBar();
+}
+function toggleAudio() {
+  state.audioOn = document.getElementById('audio-toggle').classList.contains('on');
+  document.getElementById('audio-options').classList.toggle('hidden', !state.audioOn);
+  updateBottomBar();
+}
+function selectOption(el) { el.parentElement.querySelectorAll('.option-card').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); }
+function selectLang(el) { document.querySelectorAll('#lang-grid .option-card').forEach(c => c.classList.remove('selected')); el.classList.add('selected'); }
+
+function goToStep(n) {
+  if (n > 1 && state.files.length === 0) return;
+  if (n > state.step + 1) return;
+  state.step = n;
+  showVideoPanel(); updateBottomBar();
+}
+function nextStep() {
+  if (state.step === 3) { startVideoProcessing(); return; }
+  if (state.step < 3) { state.step++; if (state.step === 3) updateVideoReview(); showVideoPanel(); updateBottomBar(); }
+}
+function prevStep() { if (state.step > 1) { state.step--; showVideoPanel(); updateBottomBar(); } }
+
+function showVideoPanel() {
+  [1,2,3].forEach(n => document.getElementById('panel-'+n).classList.toggle('hidden', state.step !== n));
+  document.getElementById('content').scrollTop = 0;
+  updateVideoStepper();
+}
+function updateVideoStepper() {
+  document.querySelectorAll('#page-video .step').forEach((s, i) => {
+    s.classList.remove('active', 'done', 'disabled');
+    if (i + 1 < state.step) s.classList.add('done');
+    else if (i + 1 === state.step) s.classList.add('active');
+    else if (state.files.length === 0) s.classList.add('disabled');
+  });
+  document.getElementById('stepper-fill').style.width = ((state.step - 1) / 2 * 100) + '%';
+}
+
+function updateVideoReview() {
+  const cost = getCostPerVideo();
+  const total = state.files.length * cost;
+  document.getElementById('rev-count').textContent = state.files.length;
+  document.getElementById('rev-disguise').textContent = state.disguise ? state.disguise.name : 'Não definida';
+  document.getElementById('rev-level').textContent = state.level;
+  document.getElementById('rev-compress').textContent = 'Não';
+  document.getElementById('rev-metadata').textContent = 'Não';
+  document.getElementById('rev-extend').textContent = 'Não';
+  document.getElementById('rev-audio-status').textContent = state.audioOn ? 'Ativada' : 'Desativada';
+  document.getElementById('rev-audio-status').style.color = state.audioOn ? 'var(--green)' : 'var(--text-muted)';
+  if (state.audioOn) {
+    const srcEl = document.querySelector('#audio-options .option-cards .option-card.selected .card-label');
+    document.getElementById('rev-audio-source').textContent = srcEl ? srcEl.textContent : 'White Script';
+    const niche = document.getElementById('ws-niche');
+    document.getElementById('rev-ws').textContent = niche ? niche.value || '—' : '—';
+    const langEl = document.querySelector('#lang-grid .option-card.selected div div');
+    document.getElementById('rev-lang').textContent = langEl ? langEl.textContent : 'Português';
+    document.getElementById('rev-audio-cam').textContent = 'Sim';
+    document.getElementById('rev-audio-cam').style.color = 'var(--green)';
+    document.getElementById('rev-audio-enc').textContent = 'Não';
+  } else {
+    ['rev-audio-source','rev-ws','rev-lang','rev-audio-cam','rev-audio-enc'].forEach(id => document.getElementById(id).textContent = '—');
+  }
+  document.getElementById('rev-cost-per').textContent = cost + ' créditos';
+  document.getElementById('rev-vid-count').textContent = state.files.length;
+  document.getElementById('rev-cred-each').textContent = cost;
+  document.getElementById('rev-total').textContent = total;
+  document.getElementById('rev-after').textContent = isUnlimited ? '∞ Ilimitado' : (state.credits - total).toFixed(1) + ' créditos';
+}
+
+function startVideoProcessing() {
+  const overlay = document.getElementById('processing');
+  const bar = document.getElementById('process-bar');
+  const status = document.getElementById('process-status');
+  document.getElementById('process-title').textContent = 'Processando vídeos...';
+  overlay.classList.remove('hidden');
+  const steps = state.audioOn ? [
+    { text: 'Analisando faixas de áudio...', pct: 10 },
+    { text: 'Gerando White Script via IA...', pct: 25 },
+    { text: 'Aplicando SoundCloak — inserindo White Script...', pct: 40 },
+    { text: 'Aplicando VideoCloak — alterando textura e quadros...', pct: 60 },
+    { text: 'Limpando metadados do arquivo...', pct: 75 },
+    { text: 'Encriptando áudio...', pct: 85 },
+    { text: 'Renovando assinatura visual...', pct: 95 },
+    { text: 'Finalizando — gerando nova versão...', pct: 100 }
+  ] : [
+    { text: 'Aplicando VideoCloak — alterando textura e quadros...', pct: 30 },
+    { text: 'Limpando metadados do arquivo...', pct: 55 },
+    { text: 'Renovando assinatura visual...', pct: 80 },
+    { text: 'Finalizando — gerando nova versão...', pct: 100 }
+  ];
+  let i = 0;
+  const run = () => {
+    if (i < steps.length) { status.textContent = steps[i].text; bar.style.width = steps[i].pct + '%'; i++; setTimeout(run, 1200); }
+    else { setTimeout(() => {
+      overlay.classList.add('hidden'); bar.style.width = '0%';
+      const cost = state.files.length * getCostPerVideo();
+      state.credits -= cost; updateCreditsDisplay();
+      state.files = []; state.disguise = null; state.step = 1; state.audioOn = false;
+      document.getElementById('audio-toggle').classList.remove('on');
+      document.getElementById('audio-options').classList.add('hidden');
+      renderFiles(); renderDisguise(); showVideoPanel(); updateBottomBar();
+      alert('Vídeos processados com sucesso! Os arquivos camuflados estão disponíveis em Meus Arquivos.');
+    }, 800); }
+  };
+  run();
+}
+
+/* ========== IMAGE LOGIC ========== */
+const imgUploadZone = document.getElementById('img-upload-zone');
+const imgFileInput = document.getElementById('img-file-input');
+imgUploadZone.addEventListener('dragover', e => { e.preventDefault(); imgUploadZone.classList.add('dragover'); });
+imgUploadZone.addEventListener('dragleave', () => imgUploadZone.classList.remove('dragover'));
+imgUploadZone.addEventListener('drop', e => { e.preventDefault(); imgUploadZone.classList.remove('dragover'); imgHandleFiles(e.dataTransfer.files); });
+imgFileInput.addEventListener('change', e => imgHandleFiles(e.target.files));
+
+function imgHandleFiles(fileList) {
+  for (const f of fileList) {
+    const ext = f.name.split('.').pop().toLowerCase();
+    if (['png','jpg','jpeg','webp'].includes(ext)) imgState.files.push({ name: f.name, size: f.size });
+  }
+  imgRenderFiles(); updateBottomBar();
+}
+function imgRenderFiles() {
+  document.getElementById('img-file-list').innerHTML = imgState.files.map((f, i) => `<div class="file-item"><span class="file-icon">🖼</span><div class="file-info"><div class="file-name">${f.name}</div><div class="file-size">${fmtSize(f.size)}</div><div class="file-progress"><div class="file-progress-fill" style="width:100%"></div></div></div><span class="file-status done">Pronto</span><button class="file-remove" onclick="imgRemoveFile(${i})">✕</button></div>`).join('');
+}
+function imgRemoveFile(i) { imgState.files.splice(i, 1); imgRenderFiles(); updateBottomBar(); }
+
+function imgSelectLevel(el, name) {
+  document.querySelectorAll('#img-level-tabs .img-level-tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  imgState.level = name;
+  document.getElementById('img-level-desc').textContent = IMG_LEVEL_DESCS[name] || '';
+  updateBottomBar();
+}
+function imgZoom(el) { el.parentElement.querySelectorAll('button').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+function imgSelectBg(el) { el.parentElement.querySelectorAll('.bg-option').forEach(b => b.classList.remove('active')); el.classList.add('active'); }
+function imgSelectArea(el) { el.parentElement.querySelectorAll('.area-tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); }
+function imgSelectFormat(el) { document.querySelectorAll('#img-format-tabs .format-tab').forEach(t => t.classList.remove('active')); el.classList.add('active'); imgState.format = el.textContent; }
+function imgToggleSection(bodyId, headerEl) {
+  const body = document.getElementById(bodyId);
+  const toggle = headerEl.querySelector('.toggle');
+  if (toggle) { toggle.classList.toggle('on'); body.classList.toggle('collapsed', !toggle.classList.contains('on')); }
+}
+
+function imgGoToStep(n) {
+  if (n > 1 && imgState.files.length === 0) return;
+  if (n > imgState.step + 1) return;
+  imgState.step = n;
+  imgShowPanel(); updateBottomBar();
+}
+function imgNextStep() {
+  if (imgState.step === 3) { startImageProcessing(); return; }
+  if (imgState.step < 3) { imgState.step++; if (imgState.step === 3) imgUpdateReview(); imgShowPanel(); updateBottomBar(); }
+}
+function imgPrevStep() { if (imgState.step > 1) { imgState.step--; imgShowPanel(); updateBottomBar(); } }
+
+function imgShowPanel() {
+  [1,2,3].forEach(n => document.getElementById('img-panel-'+n).classList.toggle('hidden', imgState.step !== n));
+  document.getElementById('content').scrollTop = 0;
+  imgUpdateStepper();
+}
+function imgUpdateStepper() {
+  document.querySelectorAll('#page-image .step').forEach((s, i) => {
+    s.classList.remove('active', 'done', 'disabled');
+    if (i + 1 < imgState.step) s.classList.add('done');
+    else if (i + 1 === imgState.step) s.classList.add('active');
+    else if (imgState.files.length === 0) s.classList.add('disabled');
+  });
+  document.getElementById('img-stepper-fill').style.width = ((imgState.step - 1) / 2 * 100) + '%';
+}
+
+function imgUpdateReview() {
+  const fileName = imgState.files.length > 0 ? imgState.files[0].name : '—';
+  document.getElementById('img-rev-file').textContent = fileName;
+  document.getElementById('img-rev-level').textContent = imgState.level;
+  const camoOn = document.getElementById('img-camo-toggle').classList.contains('on');
+  document.getElementById('img-rev-camo').textContent = camoOn ? 'Ativado' : 'Nenhum';
+  const totalCost = imgState.files.length;
+  document.getElementById('img-rev-after').textContent = isUnlimited ? '∞ Ilimitado' : (state.credits - totalCost) + ' créditos';
+}
+
+function startImageProcessing() {
+  const overlay = document.getElementById('processing');
+  const bar = document.getElementById('process-bar');
+  const status = document.getElementById('process-status');
+  document.getElementById('process-title').textContent = 'Camuflando imagem...';
+  overlay.classList.remove('hidden');
+  const steps = [
+    { text: 'Analisando imagem e detectando pele...', pct: 15 },
+    { text: 'Aplicando nível de camuflagem (' + imgState.level + ')...', pct: 35 },
+    { text: 'Processando microtextos e texturas...', pct: 55 },
+    { text: 'Removendo metadados (EXIF, GPS, XMP)...', pct: 75 },
+    { text: 'Exportando em ' + imgState.format + '...', pct: 90 },
+    { text: 'Finalizando...', pct: 100 }
+  ];
+  let i = 0;
+  const run = () => {
+    if (i < steps.length) { status.textContent = steps[i].text; bar.style.width = steps[i].pct + '%'; i++; setTimeout(run, 800); }
+    else { setTimeout(() => {
+      overlay.classList.add('hidden'); bar.style.width = '0%';
+      const cost = imgState.files.length;
+      state.credits -= cost; updateCreditsDisplay();
+      imgState.files = []; imgState.step = 1; imgState.level = 'Original';
+      document.querySelectorAll('#img-level-tabs .img-level-tab').forEach((t,idx) => t.classList.toggle('active', idx === 0));
+      document.getElementById('img-level-desc').textContent = IMG_LEVEL_DESCS['Original'];
+      imgRenderFiles(); imgShowPanel(); updateBottomBar();
+      alert('Imagem camuflada com sucesso! O arquivo está disponível em Meus Arquivos.');
+    }, 800); }
+  };
+  run();
+}
+
+/* ========== TEXT LOGIC ========== */
+function textUpdateCount() {
+  const input = document.getElementById('text-input');
+  const count = input.value.length;
+  document.getElementById('text-char-count').textContent = count;
+  if (count > 5000) input.value = input.value.slice(0, 5000);
+  updateBottomBar();
+}
+function textCamouflage() {
+  const input = document.getElementById('text-input').value;
+  if (!input.trim()) return;
+  const useAlt = document.getElementById('text-alt-toggle').classList.contains('on');
+  let result = input;
+  const subs = { 'a': 'а', 'e': 'е', 'o': 'о', 'c': 'с', 'p': 'р', 'x': 'х', 'y': 'у', 'A': 'А', 'E': 'Е', 'O': 'О', 'C': 'С', 'P': 'Р', 'T': 'Т', 'B': 'В', 'H': 'Н', 'K': 'К', 'M': 'М' };
+  const altSubs = { 'r': 'г', 'u': 'ü' };
+  result = result.split('').map(ch => {
+    if (subs[ch] && Math.random() > 0.3) return subs[ch];
+    if (useAlt && altSubs[ch] && Math.random() > 0.4) return altSubs[ch];
+    return ch;
+  }).join('');
+  const zws = ['\u200B', '\u200C', '\u200D', '\uFEFF'];
+  result = result.split('').map((ch, i) => {
+    if (i % 7 === 3) return ch + zws[Math.floor(Math.random() * zws.length)];
+    return ch;
+  }).join('');
+  document.getElementById('text-output').value = result;
+  state.credits -= 0.5;
+  updateCreditsDisplay();
+  updateBottomBar();
+}
+function textCopy() {
+  const output = document.getElementById('text-output');
+  if (!output.value) return;
+  navigator.clipboard.writeText(output.value).then(() => {
+    const btn = document.getElementById('text-copy-btn');
+    btn.textContent = '✅ Copiado!';
+    setTimeout(() => btn.textContent = '📋 Copiar texto', 2000);
+  });
+}
+
+/* ========== SHARED ========== */
+function updateCreditsDisplay() {
+  const val = isUnlimited ? '∞' : state.credits.toFixed(1);
+  const label = isUnlimited ? '∞ Ilimitado' : val + ' créditos';
+  document.getElementById('credits-display').textContent = val;
+  document.querySelector('.chip').textContent = '📦 ' + val;
+  document.querySelectorAll('.saldo-chip strong').forEach(el => el.textContent = label);
+}
+
+function updateBottomBar() {
+  const btn = document.getElementById('btn-next');
+  const msg = document.getElementById('bottom-msg');
+  const back = document.getElementById('btn-back');
+
+  if (activePage === 'video') {
+    const cost = getCostPerVideo();
+    if (state.step === 1) {
+      back.classList.add('hidden');
+      btn.textContent = 'Continuar'; btn.disabled = state.files.length === 0;
+      msg.textContent = state.files.length === 0 ? 'Adicione pelo menos um vídeo para continuar.' : state.files.length + ' vídeo(s) selecionado(s)';
+    } else if (state.step === 2) {
+      back.classList.remove('hidden');
+      btn.textContent = 'Continuar'; btn.disabled = false;
+      const total = state.files.length * cost;
+      const tags = [state.files.length + ' vídeo(s)', state.level, state.audioOn ? 'Áudio' : ''];
+      const vidAfter = isUnlimited ? '∞ Ilimitado' : (state.credits - total).toFixed(0) + ' créditos';
+      msg.innerHTML = tags.filter(Boolean).map(t => `<span style="display:inline-block;padding:4px 10px;border-radius:4px;background:var(--bg-card);border:1px solid var(--border);font-size:12px;font-weight:600;margin-right:4px">${t}</span>`).join('') + `<span style="margin-left:12px;font-weight:700">${cost} créditos por vídeo</span> <span style="color:var(--text-muted);margin-left:4px">${state.files.length} vídeo(s) x ${cost} créditos = ${total} créditos</span> <span style="color:var(--text-muted);margin-left:4px">Saldo após processar: ${vidAfter}</span>`;
+    } else {
+      back.classList.remove('hidden');
+      btn.innerHTML = 'Processar &nbsp; ' + cost + ' créditos/vídeo'; btn.disabled = false;
+      msg.textContent = '';
+    }
+    updateVideoStepper();
+  } else if (activePage === 'image') {
+    if (imgState.step === 1) {
+      back.classList.add('hidden');
+      btn.textContent = 'Continuar'; btn.disabled = imgState.files.length === 0;
+      msg.textContent = imgState.files.length === 0 ? 'Adicione pelo menos uma imagem para continuar.' : imgState.files.length + ' imagem(ns) selecionada(s)';
+    } else if (imgState.step === 2) {
+      back.classList.remove('hidden');
+      btn.textContent = 'Continuar'; btn.disabled = false;
+      const tags = [imgState.level, 'Nenhum'];
+      const imgAfter = isUnlimited ? '∞ Ilimitado' : (state.credits - imgState.files.length) + ' créditos';
+      msg.innerHTML = tags.map(t => `<span style="display:inline-block;padding:4px 10px;border-radius:4px;background:var(--bg-card);border:1px solid var(--border);font-size:12px;font-weight:600;margin-right:4px">${t}</span>`).join('') + `<span style="margin-left:12px;font-weight:700">1 crédito por imagem</span> <span style="color:var(--text-muted);margin-left:4px">Saldo após camuflar: ${imgAfter}</span>`;
+    } else {
+      back.classList.remove('hidden');
+      btn.innerHTML = 'Camuflar imagem &nbsp; 1 crédito'; btn.disabled = false;
+      msg.textContent = '';
+    }
+    imgUpdateStepper();
+  } else if (activePage === 'text') {
+    back.classList.add('hidden');
+    const hasText = document.getElementById('text-input') && document.getElementById('text-input').value.trim().length > 0;
+    btn.innerHTML = 'Camuflar texto &nbsp; <span style="background:rgba(0,0,0,0.2);padding:2px 8px;border-radius:4px;font-size:12px">0,5 crédito</span>';
+    btn.disabled = !hasText;
+    btn.onclick = textCamouflage;
+    const afterCredits = isUnlimited ? '∞ Ilimitado' : (state.credits - 0.5).toFixed(1) + ' créditos';
+    msg.innerHTML = hasText
+      ? '<span style="font-weight:600">0,5 crédito por texto</span> <span style="color:var(--text-muted);margin-left:8px">Saldo após camuflar: ' + afterCredits + '</span>'
+      : 'Cole ou digite um texto para camuflar';
+  }
+}
+
+updateBottomBar();
+</script>
+<script>
+(function matrixRain() {
+  const c = document.getElementById('matrix-bg');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン01ABCDEF{}[]()/<>=;:+*&%$#@!~';
+  const fontSize = 14;
+  let columns, drops;
+  function resize() {
+    c.width = window.innerWidth;
+    c.height = window.innerHeight;
+    columns = Math.floor(c.width / fontSize);
+    drops = Array.from({ length: columns }, () => Math.random() * -100);
+  }
+  resize();
+  window.addEventListener('resize', resize);
+  function draw() {
+    ctx.fillStyle = 'rgba(3,8,6,0.08)';
+    ctx.fillRect(0, 0, c.width, c.height);
+    for (let i = 0; i < columns; i++) {
+      const char = chars[Math.floor(Math.random() * chars.length)];
+      const x = i * fontSize;
+      const y = drops[i] * fontSize;
+      const brightness = Math.random();
+      if (brightness > 0.95) {
+        ctx.fillStyle = '#fff';
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#00ff88';
+      } else if (brightness > 0.7) {
+        ctx.fillStyle = '#00ff88';
+        ctx.shadowBlur = 4;
+        ctx.shadowColor = '#00ff88';
+      } else {
+        ctx.fillStyle = `rgba(0,${100 + Math.floor(Math.random() * 155)},${50 + Math.floor(Math.random() * 86)},${0.3 + Math.random() * 0.7})`;
+        ctx.shadowBlur = 0;
+      }
+      ctx.font = fontSize + 'px monospace';
+      ctx.fillText(char, x, y);
+      ctx.shadowBlur = 0;
+      if (y > c.height && Math.random() > 0.975) drops[i] = 0;
+      drops[i] += 0.5 + Math.random() * 0.5;
+    }
+    requestAnimationFrame(draw);
+  }
+  draw();
+})();
+</script>
+</body>
+</html>
