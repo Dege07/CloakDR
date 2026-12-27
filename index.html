@@ -73,15 +73,16 @@
   position: relative; z-index: 2;
   width: 100%; max-width: 440px; padding: 24px;
   animation: fadeInUp 0.8s cubic-bezier(0.16,1,0.3,1);
+  transform: scale(0.9); transform-origin: center center;
 }
 
 /* Logo area */
 .login-logo-area {
   display: flex; flex-direction: column; align-items: center; gap: 0;
-  margin-bottom: 24px;
+  margin-bottom: 36px;
 }
 .login-logo-icon {
-  width: 110px; height: 121px; margin-bottom: 14px;
+  width: 140px; height: 154px; margin-bottom: 20px;
   filter: drop-shadow(0 0 20px rgba(0,255,136,0.4));
   animation: logoFloat 4s ease-in-out infinite;
   transition: transform 0.3s cubic-bezier(0.4,0,0.2,1);
@@ -96,7 +97,7 @@
   50% { transform: translateY(-5px); }
 }
 .login-logo-text {
-  font-size: 38px; font-weight: 900; letter-spacing: -1.5px;
+  font-size: 44px; font-weight: 900; letter-spacing: -1.5px;
   background: linear-gradient(180deg, #00ff88 0%, #00ffcc 30%, #00ff88 60%, #00e676 100%);
   -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
   filter: drop-shadow(0 0 16px rgba(0,255,136,0.4));
@@ -110,7 +111,7 @@
 .login-card {
   background: rgba(6,20,12,0.85);
   border: 1px solid rgba(0,255,136,0.1); border-radius: 20px;
-  padding: 28px 28px; position: relative; overflow: hidden;
+  padding: 36px 32px; position: relative; overflow: hidden;
   box-shadow: 0 20px 60px rgba(0,0,0,0.5), inset 0 1px 0 rgba(0,255,136,0.08);
 }
 .login-card::before {
