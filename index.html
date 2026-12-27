@@ -15,7 +15,7 @@
   --bg-card-solid: #0a1e12;
   --bg-card-hover: rgba(16,48,28,0.7);
   --bg-input: rgba(6,18,10,0.8);
-  --bg-glass: rgba(10,30,18,0.4);
+  --bg-glass: rgba(10,30,18,0.75);
   --border: rgba(0,255,136,0.08);
   --border-subtle: rgba(255,255,255,0.04);
   --border-focus: #00ff88;
@@ -524,8 +524,7 @@ body {
 .header-actions .btn-outline {
   display: flex; align-items: center; gap: 7px; padding: 9px 16px;
   border-radius: var(--radius-sm); border: 1px solid var(--border);
-  background: var(--bg-glass); backdrop-filter: blur(8px);
-  color: var(--text-secondary); font-size: 13px; font-weight: 500;
+  background: var(--bg-glass);  color: var(--text-secondary); font-size: 13px; font-weight: 500;
   cursor: pointer; transition: all 0.25s;
 }
 .header-actions .btn-outline:hover { border-color: rgba(0,255,136,0.2); color: var(--text-primary); background: rgba(0,255,136,0.04); }
@@ -638,8 +637,7 @@ body {
 .option-cards { display: flex; gap: 12px; flex-wrap: wrap; }
 .option-card {
   flex: 1; min-width: 120px; padding: 18px; border-radius: var(--radius);
-  border: 1px solid var(--border); background: var(--bg-glass); backdrop-filter: blur(8px);
-  cursor: pointer; text-align: center;
+  border: 1px solid var(--border); background: var(--bg-glass);  cursor: pointer; text-align: center;
   transition: all 0.3s cubic-bezier(0.4,0,0.2,1); position: relative; overflow: hidden;
 }
 .option-card::before {
@@ -700,8 +698,7 @@ body {
 
 /* ═══════ REVIEW ═══════ */
 .review-card {
-  background: var(--bg-glass); backdrop-filter: blur(8px);
-  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-glass);  border-radius: var(--radius); border: 1px solid var(--border);
   padding: 22px; margin-bottom: 16px;
   animation: fadeInUp 0.4s ease both;
 }
@@ -741,7 +738,6 @@ body {
 .bottom-bar {
   position: sticky; bottom: 0; left: 0; right: 0; padding: 16px 36px;
   background: linear-gradient(180deg, rgba(3,8,6,0.85), rgba(6,14,9,0.98));
-  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
   border-top: 1px solid var(--border);
   display: flex; align-items: center; gap: 16px; z-index: 10;
 }
@@ -795,8 +791,7 @@ body {
 
 /* ═══════ IMAGE SECTIONS ═══════ */
 .img-section {
-  background: var(--bg-glass); backdrop-filter: blur(8px);
-  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-glass);  border-radius: var(--radius); border: 1px solid var(--border);
   padding: 22px; margin-bottom: 16px;
   transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
   animation: fadeInUp 0.4s ease both;
@@ -876,8 +871,7 @@ body {
 
 /* Preview area */
 .preview-area {
-  background: var(--bg-glass); backdrop-filter: blur(8px);
-  border-radius: var(--radius); border: 1px solid var(--border);
+  background: var(--bg-glass);  border-radius: var(--radius); border: 1px solid var(--border);
   padding: 18px; margin-bottom: 22px;
 }
 .preview-controls { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
@@ -1595,7 +1589,7 @@ body {
             <button class="btn-secondary" style="padding:8px 16px;font-size:12px">30 dias</button>
           </div>
         </div>
-        <div style="background:var(--bg-glass);backdrop-filter:blur(8px);border:1px solid var(--border);border-radius:var(--radius);padding:40px;text-align:center;margin-bottom:24px;min-height:140px">
+        <div style="background:var(--bg-glass);border:1px solid var(--border);border-radius:var(--radius);padding:40px;text-align:center;margin-bottom:24px;min-height:140px">
           <div style="display:flex;gap:8px;justify-content:center;margin-bottom:12px">
             <span style="display:inline-block;width:20px;height:1px;background:var(--accent);margin-top:5px;opacity:0.3"></span>
             <span style="display:inline-block;width:40px;height:1px;background:var(--accent);margin-top:5px;opacity:0.15"></span>
@@ -1939,6 +1933,7 @@ function doLogin() {
   errEl.classList.remove('show');
   localStorage.setItem('cloakdr_auth', JSON.stringify({ email, ts: Date.now() }));
   document.getElementById('login-screen').classList.add('hidden');
+  if (window._startDashMatrix) window._startDashMatrix();
 }
 
 function doRegister() {
@@ -1959,16 +1954,17 @@ function doRegister() {
   }
   localStorage.setItem('cloakdr_auth', JSON.stringify({ email, name, ts: Date.now() }));
   document.getElementById('login-screen').classList.add('hidden');
+  if (window._startDashMatrix) window._startDashMatrix();
 }
 
-/* Login matrix rain */
+/* Login matrix rain — stops when login hidden */
 (function loginMatrix() {
   const c = document.getElementById('login-matrix');
   if (!c) return;
   const ctx = c.getContext('2d', { alpha: false });
-  const chars = 'アイウエオカキクケコサシスセソ01ABCDEF{}[]/<>';
-  const fontSize = 16;
-  let columns, drops, lastTime = 0;
+  const chars = 'アイウエオ01ABCDEF{}/<>';
+  const fontSize = 18;
+  let columns, drops, lastTime = 0, rafId = 0;
   function resize() {
     c.width = window.innerWidth;
     c.height = window.innerHeight;
@@ -1978,9 +1974,14 @@ function doRegister() {
   }
   resize();
   window.addEventListener('resize', resize);
+  function isVisible() {
+    const ls = document.getElementById('login-screen');
+    return ls && !ls.classList.contains('hidden') && !document.hidden;
+  }
   function draw(now) {
-    requestAnimationFrame(draw);
-    if (now - lastTime < 42) return;
+    if (!isVisible()) { rafId = 0; return; }
+    rafId = requestAnimationFrame(draw);
+    if (now - lastTime < 55) return;
     lastTime = now;
     ctx.fillStyle = 'rgba(3,8,6,0.12)';
     ctx.fillRect(0, 0, c.width, c.height);
@@ -1995,7 +1996,10 @@ function doRegister() {
       drops[i] += 0.4 + Math.random() * 0.4;
     }
   }
-  requestAnimationFrame(draw);
+  function start() { if (!rafId && isVisible()) rafId = requestAnimationFrame(draw); }
+  start();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+  window._startLoginMatrix = start;
 })();
 
 /* Eye tracking cursor */
@@ -2049,6 +2053,7 @@ function doLogout() {
   document.getElementById('login-screen').classList.remove('hidden');
   document.getElementById('login-email').value = '';
   document.getElementById('login-password').value = '';
+  if (window._startLoginMatrix) window._startLoginMatrix();
 }
 
 /* ═══════ APP STATE ═══════ */
@@ -2499,11 +2504,10 @@ updateBottomBar();
   const c = document.getElementById('matrix-bg');
   if (!c) return;
   const ctx = c.getContext('2d', { alpha: false });
-  const chars = 'アイウエオカキクケコサシスセソ01ABCDEF{}[]/<>';
-  const fontSize = 15;
-  let columns, drops, lastTime = 0;
-  const FPS = 24;
-  const interval = 1000 / FPS;
+  const chars = 'アイウエオ01ABCDEF{}/<>';
+  const fontSize = 18;
+  let columns, drops, lastTime = 0, rafId = 0;
+  const interval = 66;
   function resize() {
     c.width = window.innerWidth;
     c.height = window.innerHeight;
@@ -2513,8 +2517,13 @@ updateBottomBar();
   }
   resize();
   window.addEventListener('resize', resize);
+  function isVisible() {
+    const ls = document.getElementById('login-screen');
+    return (!ls || ls.classList.contains('hidden')) && !document.hidden;
+  }
   function draw(now) {
-    requestAnimationFrame(draw);
+    if (!isVisible()) { rafId = 0; return; }
+    rafId = requestAnimationFrame(draw);
     if (now - lastTime < interval) return;
     lastTime = now;
     ctx.fillStyle = 'rgba(3,8,6,0.1)';
@@ -2523,20 +2532,17 @@ updateBottomBar();
       const char = chars[Math.floor(Math.random() * chars.length)];
       const x = i * fontSize;
       const y = drops[i] * fontSize;
-      const brightness = Math.random();
-      if (brightness > 0.95) {
-        ctx.fillStyle = '#aaffcc';
-      } else if (brightness > 0.7) {
-        ctx.fillStyle = '#00ff88';
-      } else {
-        ctx.fillStyle = 'rgba(0,' + (100 + (Math.random() * 155 | 0)) + ',' + (50 + (Math.random() * 86 | 0)) + ',' + (0.3 + Math.random() * 0.5).toFixed(2) + ')';
-      }
+      const b = Math.random();
+      ctx.fillStyle = b > 0.95 ? '#aaffcc' : b > 0.7 ? '#00ff88' : 'rgba(0,' + (100 + (Math.random() * 155 | 0)) + ',' + (50 + (Math.random() * 86 | 0)) + ',0.4)';
       ctx.fillText(char, x, y);
       if (y > c.height && Math.random() > 0.975) drops[i] = 0;
       drops[i] += 0.5 + Math.random() * 0.4;
     }
   }
-  requestAnimationFrame(draw);
+  function start() { if (!rafId && isVisible()) rafId = requestAnimationFrame(draw); }
+  start();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+  window._startDashMatrix = start;
 })();
 </script>
 </body>
