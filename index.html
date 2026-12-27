@@ -45,7 +45,97 @@
 #matrix-bg {
   position: fixed; top: 0; left: 0; width: 100%; height: 100%;
   z-index: 0; pointer-events: none; opacity: 0.12;
+  will-change: transform;
 }
+
+/* ═══════ LOGIN SCREEN ═══════ */
+.login-screen {
+  position: fixed; inset: 0; z-index: 1000;
+  background: var(--bg-body);
+  display: flex; align-items: center; justify-content: center;
+  background-image:
+    radial-gradient(ellipse 80% 60% at 10% 90%, rgba(0,255,136,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse 60% 80% at 85% 10%, rgba(0,204,106,0.06) 0%, transparent 50%);
+}
+.login-screen.hidden { display: none !important; }
+.login-container {
+  width: 100%; max-width: 420px; padding: 24px;
+  animation: fadeInUp 0.6s ease;
+}
+.login-logo {
+  display: flex; align-items: center; justify-content: center; gap: 14px;
+  margin-bottom: 40px; font-weight: 900; font-size: 28px;
+}
+.login-logo svg { width: 44px; height: 48px; filter: drop-shadow(0 0 18px rgba(0,255,136,0.6)); }
+.login-logo .logo-text {
+  background: linear-gradient(180deg, #00ff88 0%, #00ffcc 40%, #00ff88 60%, #00e676 100%);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.login-card {
+  background: rgba(10,30,18,0.5); backdrop-filter: blur(20px);
+  border: 1px solid rgba(0,255,136,0.1); border-radius: var(--radius-lg);
+  padding: 36px 32px; position: relative; overflow: hidden;
+}
+.login-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(0,255,136,0.3), transparent);
+}
+.login-tabs {
+  display: flex; gap: 2px; margin-bottom: 28px;
+  background: rgba(255,255,255,0.03); border-radius: var(--radius-sm); padding: 3px;
+}
+.login-tab {
+  flex: 1; padding: 10px 16px; text-align: center; border-radius: 8px;
+  font-size: 13px; font-weight: 700; cursor: pointer; border: none;
+  background: transparent; color: var(--text-muted);
+  transition: all 0.25s;
+}
+.login-tab.active {
+  background: rgba(0,255,136,0.1); color: var(--accent);
+  box-shadow: 0 0 12px rgba(0,255,136,0.08);
+}
+.login-tab:hover:not(.active) { color: var(--text-secondary); }
+.login-form { display: flex; flex-direction: column; gap: 16px; }
+.login-field { display: flex; flex-direction: column; gap: 6px; }
+.login-field label { font-size: 12px; font-weight: 700; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; }
+.login-field input {
+  padding: 13px 16px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+  color: var(--text-primary); font-family: var(--ff); font-size: 14px;
+  transition: all 0.25s; outline: none;
+}
+.login-field input:focus { border-color: rgba(0,255,136,0.3); box-shadow: 0 0 16px rgba(0,255,136,0.06); background: rgba(0,255,136,0.02); }
+.login-field input::placeholder { color: var(--text-muted); }
+.login-btn {
+  width: 100%; padding: 14px; border-radius: var(--radius-sm); border: none;
+  background: var(--accent-gradient); color: #030806;
+  font-family: var(--ff); font-size: 14px; font-weight: 800;
+  cursor: pointer; transition: all 0.3s;
+  box-shadow: 0 0 20px rgba(0,255,136,0.15);
+  margin-top: 4px;
+}
+.login-btn:hover { box-shadow: 0 0 32px rgba(0,255,136,0.3); transform: translateY(-1px); }
+.login-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; box-shadow: none; }
+.login-error {
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: var(--red-soft); border: 1px solid rgba(255,85,85,0.2);
+  color: var(--red); font-size: 13px; font-weight: 500;
+  display: none; animation: fadeIn 0.3s ease;
+}
+.login-error.show { display: block; }
+.login-success {
+  padding: 10px 14px; border-radius: var(--radius-sm);
+  background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.15);
+  color: var(--accent); font-size: 13px; font-weight: 500;
+  display: none; animation: fadeIn 0.3s ease;
+}
+.login-success.show { display: block; }
+.login-footer { text-align: center; margin-top: 20px; font-size: 12px; color: var(--text-muted); }
+.login-footer a { color: var(--accent); text-decoration: none; font-weight: 600; cursor: pointer; }
+.login-footer a:hover { text-decoration: underline; }
+.login-divider { display: flex; align-items: center; gap: 12px; margin: 4px 0; }
+.login-divider::before, .login-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+.login-divider span { font-size: 11px; color: var(--text-muted); font-weight: 600; }
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body { height: 100%; }
 body {
@@ -77,7 +167,7 @@ body {
   transition: transform 0.4s cubic-bezier(0.4,0,0.2,1); position: relative; z-index: 2;
   background: linear-gradient(180deg, rgba(0,255,136,0.03) 0%, var(--bg-sidebar) 30%, var(--bg-sidebar) 100%);
   border-right: 1px solid var(--border);
-  position: relative;
+  will-change: transform;
 }
 .sidebar::after {
   content: ''; position: absolute; top: 0; right: 0; width: 1px; height: 100%;
@@ -174,7 +264,7 @@ body {
 .topbar {
   display: flex; align-items: center; gap: 14px; padding: 14px 28px;
   border-bottom: 1px solid var(--border); min-height: 60px;
-  background: rgba(3,8,6,0.7); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  background: rgba(3,8,6,0.92);
   position: relative; z-index: 5;
 }
 .topbar::after {
@@ -314,7 +404,7 @@ body {
 .file-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
 .file-item {
   display: flex; align-items: center; gap: 14px; padding: 14px 18px;
-  background: var(--bg-glass); backdrop-filter: blur(8px);
+  background: var(--bg-card);
   border-radius: var(--radius-sm); border: 1px solid var(--border);
   transition: all 0.25s cubic-bezier(0.4,0,0.2,1); animation: slideInLeft 0.3s ease both;
 }
@@ -486,7 +576,7 @@ body {
 .btn-secondary:hover { border-color: rgba(0,255,136,0.15); color: var(--text-primary); background: rgba(0,255,136,0.04); }
 
 /* ═══════ PROCESSING ═══════ */
-.processing-overlay { position: fixed; inset: 0; background: rgba(3,8,6,0.94); backdrop-filter: blur(8px); display: flex; align-items: center; justify-content: center; z-index: 100; }
+.processing-overlay { position: fixed; inset: 0; background: rgba(3,8,6,0.96); display: flex; align-items: center; justify-content: center; z-index: 100; }
 .processing-box {
   background: linear-gradient(135deg, rgba(10,30,18,0.9), rgba(6,14,9,0.95));
   border: 1px solid rgba(0,255,136,0.12); border-radius: var(--radius-lg);
@@ -622,6 +712,80 @@ body {
 <body>
 <canvas id="matrix-bg"></canvas>
 
+<!-- LOGIN SCREEN -->
+<div class="login-screen" id="login-screen">
+  <div class="login-container">
+    <div class="login-logo">
+      <svg viewBox="0 0 40 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="lgCloakGrad" x1="10" y1="0" x2="30" y2="44"><stop offset="0%" stop-color="#00ffaa"/><stop offset="40%" stop-color="#00ff88"/><stop offset="100%" stop-color="#00cc66"/></linearGradient>
+          <linearGradient id="lgHoodGrad" x1="20" y1="0" x2="20" y2="22"><stop offset="0%" stop-color="#00ff88" stop-opacity="0.5"/><stop offset="100%" stop-color="#00ff88" stop-opacity="0.05"/></linearGradient>
+          <linearGradient id="lgEyeGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#00ffcc"/><stop offset="100%" stop-color="#00ff88"/></linearGradient>
+          <filter id="lgGlow"><feGaussianBlur stdDeviation="1.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <filter id="lgGlowEye"><feGaussianBlur stdDeviation="2.2" result="b"/><feComposite in="b" in2="b" operator="over"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+        </defs>
+        <path d="M20 1L6 18l2 8 4 6 3 4 2.5 3L20 42l2.5-3L25.5 36l3-4 4-6 2-8L20 1z" fill="rgba(0,20,10,0.85)" stroke="url(#lgCloakGrad)" stroke-width="1.2" stroke-linejoin="round" filter="url(#lgGlow)"/>
+        <path d="M20 3Q12 10 9 18h22Q28 10 20 3z" fill="url(#lgHoodGrad)" opacity="0.6"/>
+        <path d="M12.5 19.5L15 17.5L17.5 19L15.5 20.5z" fill="url(#lgEyeGrad)" filter="url(#lgGlowEye)"/>
+        <path d="M27.5 19.5L25 17.5L22.5 19L24.5 20.5z" fill="url(#lgEyeGrad)" filter="url(#lgGlowEye)"/>
+        <ellipse cx="15" cy="19" rx="0.6" ry="0.5" fill="white" opacity="0.9"/>
+        <ellipse cx="25" cy="19" rx="0.6" ry="0.5" fill="white" opacity="0.9"/>
+      </svg>
+      <span class="logo-text">CloakDR</span>
+    </div>
+
+    <div class="login-card">
+      <div class="login-tabs">
+        <button class="login-tab active" onclick="switchLoginTab('login')">Entrar</button>
+        <button class="login-tab" onclick="switchLoginTab('register')">Criar conta</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="login-form-login" class="login-form">
+        <div class="login-field">
+          <label>E-mail</label>
+          <input type="email" id="login-email" placeholder="seu@email.com" autocomplete="email">
+        </div>
+        <div class="login-field">
+          <label>Senha</label>
+          <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password">
+        </div>
+        <div class="login-error" id="login-error"></div>
+        <button class="login-btn" onclick="doLogin()">Entrar</button>
+        <div class="login-footer">
+          Esqueceu a senha? <a onclick="switchLoginTab('register')">Recuperar acesso</a>
+        </div>
+      </div>
+
+      <!-- Register Form -->
+      <div id="login-form-register" class="login-form" style="display:none">
+        <div class="login-field">
+          <label>Nome completo</label>
+          <input type="text" id="reg-name" placeholder="Seu nome" autocomplete="name">
+        </div>
+        <div class="login-field">
+          <label>E-mail</label>
+          <input type="email" id="reg-email" placeholder="seu@email.com" autocomplete="email">
+        </div>
+        <div class="login-field">
+          <label>Senha</label>
+          <input type="password" id="reg-password" placeholder="Mínimo 8 caracteres" autocomplete="new-password">
+        </div>
+        <div class="login-field">
+          <label>Confirmar senha</label>
+          <input type="password" id="reg-password2" placeholder="Repita a senha" autocomplete="new-password">
+        </div>
+        <div class="login-error" id="reg-error"></div>
+        <div class="login-success" id="reg-success"></div>
+        <button class="login-btn" onclick="doRegister()">Criar conta</button>
+        <div class="login-footer">
+          Já tem conta? <a onclick="switchLoginTab('login')">Entrar</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Sidebar -->
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-logo">
@@ -747,7 +911,7 @@ body {
       <div class="chip">📦 ∞</div>
       <button class="icon-btn">🔔</button>
       <button class="icon-btn" onclick="document.documentElement.classList.toggle('light')">☀</button>
-      <div class="avatar">RD</div>
+      <div class="avatar" onclick="doLogout()" title="Sair" style="cursor:pointer">RD</div>
     </div>
   </header>
 
@@ -1526,9 +1690,84 @@ body {
 </div>
 
 <script>
+/* ═══════ AUTH SYSTEM ═══════ */
+const ALLOWED_EMAIL = 'rodrigodrp9@gmail.com';
+
+function switchLoginTab(tab) {
+  document.querySelectorAll('.login-tab').forEach((t, i) => {
+    t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1));
+  });
+  document.getElementById('login-form-login').style.display = tab === 'login' ? 'flex' : 'none';
+  document.getElementById('login-form-register').style.display = tab === 'register' ? 'flex' : 'none';
+  document.getElementById('login-error').classList.remove('show');
+  document.getElementById('reg-error').classList.remove('show');
+  document.getElementById('reg-success').classList.remove('show');
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const pass = document.getElementById('login-password').value;
+  const errEl = document.getElementById('login-error');
+  if (!email || !pass) { errEl.textContent = 'Preencha todos os campos.'; errEl.classList.add('show'); return; }
+  if (email !== ALLOWED_EMAIL) { errEl.textContent = 'E-mail não autorizado. Acesso restrito.'; errEl.classList.add('show'); return; }
+  if (pass.length < 6) { errEl.textContent = 'Senha incorreta.'; errEl.classList.add('show'); return; }
+  errEl.classList.remove('show');
+  localStorage.setItem('cloakdr_auth', JSON.stringify({ email, ts: Date.now() }));
+  document.getElementById('login-screen').classList.add('hidden');
+}
+
+function doRegister() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim().toLowerCase();
+  const pass = document.getElementById('reg-password').value;
+  const pass2 = document.getElementById('reg-password2').value;
+  const errEl = document.getElementById('reg-error');
+  const sucEl = document.getElementById('reg-success');
+  errEl.classList.remove('show'); sucEl.classList.remove('show');
+  if (!name || !email || !pass || !pass2) { errEl.textContent = 'Preencha todos os campos.'; errEl.classList.add('show'); return; }
+  if (pass.length < 8) { errEl.textContent = 'A senha precisa ter no mínimo 8 caracteres.'; errEl.classList.add('show'); return; }
+  if (pass !== pass2) { errEl.textContent = 'As senhas não coincidem.'; errEl.classList.add('show'); return; }
+  if (email !== ALLOWED_EMAIL) {
+    sucEl.textContent = 'Conta criada! Aguarde aprovação do administrador para liberar o acesso.';
+    sucEl.classList.add('show');
+    return;
+  }
+  localStorage.setItem('cloakdr_auth', JSON.stringify({ email, name, ts: Date.now() }));
+  document.getElementById('login-screen').classList.add('hidden');
+}
+
+(function checkAuth() {
+  const auth = localStorage.getItem('cloakdr_auth');
+  if (auth) {
+    try {
+      const data = JSON.parse(auth);
+      if (data.email === ALLOWED_EMAIL) {
+        document.getElementById('login-screen').classList.add('hidden');
+        return;
+      }
+    } catch(e) {}
+  }
+  document.getElementById('login-screen').classList.remove('hidden');
+})();
+
+document.querySelectorAll('#login-screen input').forEach(inp => {
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') {
+    const form = inp.closest('.login-form');
+    if (form.id === 'login-form-login') doLogin(); else doRegister();
+  }});
+});
+
+function doLogout() {
+  localStorage.removeItem('cloakdr_auth');
+  document.getElementById('login-screen').classList.remove('hidden');
+  document.getElementById('login-email').value = '';
+  document.getElementById('login-password').value = '';
+}
+
+/* ═══════ APP STATE ═══════ */
 let activePage = 'video';
 
-const currentUser = 'rodrigodrp9@gmail.com';
+const currentUser = ALLOWED_EMAIL;
 const isUnlimited = true;
 const state = { step: 1, files: [], disguise: null, credits: isUnlimited ? Infinity : 100, level: 'Sutil', audioOn: false };
 const imgState = { step: 1, files: [], level: 'Original', format: 'PNG' };
@@ -1959,20 +2198,26 @@ updateBottomBar();
 (function matrixRain() {
   const c = document.getElementById('matrix-bg');
   if (!c) return;
-  const ctx = c.getContext('2d');
-  const chars = 'アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワヲン01ABCDEF{}[]()/<>=;:+*&%$#@!~';
-  const fontSize = 14;
-  let columns, drops;
+  const ctx = c.getContext('2d', { alpha: false });
+  const chars = 'アイウエオカキクケコサシスセソ01ABCDEF{}[]/<>';
+  const fontSize = 15;
+  let columns, drops, lastTime = 0;
+  const FPS = 24;
+  const interval = 1000 / FPS;
   function resize() {
     c.width = window.innerWidth;
     c.height = window.innerHeight;
     columns = Math.floor(c.width / fontSize);
     drops = Array.from({ length: columns }, () => Math.random() * -100);
+    ctx.font = fontSize + 'px monospace';
   }
   resize();
   window.addEventListener('resize', resize);
-  function draw() {
-    ctx.fillStyle = 'rgba(3,8,6,0.08)';
+  function draw(now) {
+    requestAnimationFrame(draw);
+    if (now - lastTime < interval) return;
+    lastTime = now;
+    ctx.fillStyle = 'rgba(3,8,6,0.1)';
     ctx.fillRect(0, 0, c.width, c.height);
     for (let i = 0; i < columns; i++) {
       const char = chars[Math.floor(Math.random() * chars.length)];
@@ -1980,26 +2225,18 @@ updateBottomBar();
       const y = drops[i] * fontSize;
       const brightness = Math.random();
       if (brightness > 0.95) {
-        ctx.fillStyle = '#fff';
-        ctx.shadowBlur = 8;
-        ctx.shadowColor = '#00ff88';
+        ctx.fillStyle = '#aaffcc';
       } else if (brightness > 0.7) {
         ctx.fillStyle = '#00ff88';
-        ctx.shadowBlur = 4;
-        ctx.shadowColor = '#00ff88';
       } else {
-        ctx.fillStyle = `rgba(0,${100 + Math.floor(Math.random() * 155)},${50 + Math.floor(Math.random() * 86)},${0.3 + Math.random() * 0.7})`;
-        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(0,' + (100 + (Math.random() * 155 | 0)) + ',' + (50 + (Math.random() * 86 | 0)) + ',' + (0.3 + Math.random() * 0.5).toFixed(2) + ')';
       }
-      ctx.font = fontSize + 'px monospace';
       ctx.fillText(char, x, y);
-      ctx.shadowBlur = 0;
       if (y > c.height && Math.random() > 0.975) drops[i] = 0;
-      drops[i] += 0.5 + Math.random() * 0.5;
+      drops[i] += 0.5 + Math.random() * 0.4;
     }
-    requestAnimationFrame(draw);
   }
-  draw();
+  requestAnimationFrame(draw);
 })();
 </script>
 </body>
