@@ -1152,9 +1152,18 @@ body {
         <div class="toggle-row" style="padding:16px 0;border-bottom:1px solid var(--border)"><div><div class="toggle-label" style="font-weight:700">Estender duração</div><div class="toggle-desc">Adiciona uma cauda ao final do vídeo original (máx. 12 min)</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
         <div class="toggle-row" style="padding:16px 0;border-bottom:1px solid var(--border)"><div><div class="toggle-label" style="font-weight:700">Mostrar também no início (miniatura)</div><div class="toggle-desc">Aparece por um instante logo no começo do vídeo</div></div><button class="toggle" onclick="this.classList.toggle('on')"></button></div>
         <div style="display:flex;gap:24px;margin:24px 0;padding:20px;background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border)">
-          <div style="flex:1;display:flex;align-items:center;gap:12px"><span style="font-size:20px">⚙</span><div><div class="toggle-label" style="font-weight:700">Compressão de Vídeo</div><div class="toggle-desc">Comprime usando H.264/H.265</div></div><button class="toggle" onclick="this.classList.toggle('on')" style="margin-left:auto"></button></div>
+          <div style="flex:1;display:flex;align-items:center;gap:12px"><span class="ico ico-shield" style="color:var(--accent)"></span><div><div class="toggle-label" style="font-weight:700">Compressão de Vídeo</div><div class="toggle-desc">Comprime usando H.264/H.265</div></div><button class="toggle on" onclick="this.classList.toggle('on')" style="margin-left:auto"></button></div>
           <div style="width:1px;background:var(--border)"></div>
-          <div style="flex:1;display:flex;align-items:center;gap:12px"><span class="ico ico-shield" style="color:var(--accent)"></span><div><div class="toggle-label" style="font-weight:700">Limpeza de Metadados</div><div class="toggle-desc">Remove EXIF e metadados sensíveis</div></div><button class="toggle" onclick="this.classList.toggle('on')" style="margin-left:auto"></button></div>
+          <div style="flex:1;display:flex;align-items:center;gap:12px"><span class="ico ico-lock" style="color:var(--accent)"></span><div><div class="toggle-label" style="font-weight:700">Limpeza de Metadados</div><div class="toggle-desc">Remove EXIF e metadados sensíveis</div></div><button class="toggle on" onclick="this.classList.toggle('on')" style="margin-left:auto"></button></div>
+        </div>
+        <div style="padding:16px 20px;background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);margin-top:12px;margin-bottom:16px">
+          <label style="font-size:14px;font-weight:700;display:block;margin-bottom:8px">Preset de Compressão</label>
+          <select class="ws-select" style="width:100%">
+            <option>Balanceado (recomendado)</option>
+            <option>Qualidade máxima</option>
+            <option>Tamanho mínimo</option>
+            <option>Rápido</option>
+          </select>
         </div>
         <div style="padding:20px;background:var(--bg-card);border-radius:var(--radius);border:1px solid var(--border);margin-bottom:16px">
           <div style="display:flex;align-items:center;gap:12px"><span class="ico ico-audio" style="color:var(--accent)"></span><div style="flex:1"><div class="toggle-label" style="font-weight:700">Camuflagem de áudio</div><div class="toggle-desc">Adiciona White Script ou áudio de fundo ao vídeo</div></div><button class="toggle" id="audio-toggle" onclick="this.classList.toggle('on');toggleAudio()"></button></div>
@@ -1374,7 +1383,7 @@ body {
             </div>
             <div class="img-upload-mini" onclick="this.querySelector('input').click()">
               <input type="file" accept=".png,.jpg,.jpeg,.webp" style="display:none">
-              <div class="upload-icon">📤</div>
+              <div class="upload-icon"><span class="ico ico-upload" style="color:var(--accent);width:24px;height:24px"></span></div>
               <div>
                 <div style="font-size:13px;font-weight:600">Nenhuma imagem enviada</div>
                 <div style="font-size:11px;color:var(--text-muted)">PNG, JPEG ou WebP</div>
@@ -1452,7 +1461,7 @@ body {
           <div class="img-section-body collapsed" id="img-text-body">
             <div style="display:flex;gap:12px">
               <button class="btn-secondary" style="flex:1;justify-content:center"><span class="ico ico-sm ico-search"></span> Detectar textos</button>
-              <button class="btn-secondary" style="flex:1;justify-content:center"><span>✂</span> Selecionar região</button>
+              <button class="btn-secondary" style="flex:1;justify-content:center"><span class="ico ico-sm ico-grid"></span> Selecionar região</button>
             </div>
           </div>
         </div>
@@ -1519,13 +1528,13 @@ body {
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px">
           <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Visitas</span><span class="ico ico-chart" style="opacity:0.4;color:var(--accent)"></span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px">0</div><div style="font-size:11px;color:var(--text-muted)">Hoje: 0</div></div>
-          <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Foram para a oferta</span><span style="font-size:16px;opacity:0.4">✅</span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px;color:var(--accent)">0%<span style="font-size:14px;color:var(--text-muted);font-weight:400;margin-left:4px">0</span></div><div style="font-size:11px;color:var(--text-muted)">Viram a sua página de oferta</div></div>
-          <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Ficaram na página segura</span><span style="font-size:16px;opacity:0.4">🚫</span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px">0%</div><div style="font-size:11px;color:var(--text-muted)">Ninguém ficou de fora</div></div>
+          <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Foram para a oferta</span><span class="ico ico-sm ico-shield" style="opacity:0.4;color:var(--accent)"></span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px;color:var(--accent)">0%<span style="font-size:14px;color:var(--text-muted);font-weight:400;margin-left:4px">0</span></div><div style="font-size:11px;color:var(--text-muted)">Viram a sua página de oferta</div></div>
+          <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Ficaram na página segura</span><span class="ico ico-sm ico-lock" style="opacity:0.4;color:var(--red)"></span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px">0%</div><div style="font-size:11px;color:var(--text-muted)">Ninguém ficou de fora</div></div>
           <div class="img-section"><div style="display:flex;justify-content:space-between;align-items:start"><span style="font-size:13px;font-weight:600">Campanhas ativas</span><span class="ico ico-list" style="opacity:0.4;color:var(--accent)"></span></div><div style="font-size:32px;font-weight:900;margin:8px 0 4px">0<span style="font-size:14px;color:var(--text-muted);font-weight:400;margin-left:4px">/ 0</span></div><div style="font-size:11px;color:var(--text-muted)">Domínios no ar: 0</div></div>
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
           <div class="img-section"><h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Campanhas</h3><div style="display:flex;align-items:center;gap:10px;padding:10px 0;cursor:pointer;color:var(--text-secondary);font-size:13px" onclick="cloakerNav('clk-new-campaign',event)"><span class="ico ico-sm ico-list" style="color:var(--accent)"></span> Crie a sua primeira campanha <span style="margin-left:auto;opacity:0.5">›</span></div></div>
-          <div class="img-section"><h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Por que ficaram de fora</h3><div style="display:flex;align-items:center;gap:10px;padding:10px 0;color:var(--text-muted);font-size:13px"><span style="color:var(--accent)">✅</span> Sem visitas neste período.</div></div>
+          <div class="img-section"><h3 style="font-size:14px;font-weight:700;margin-bottom:12px">Por que ficaram de fora</h3><div style="display:flex;align-items:center;gap:10px;padding:10px 0;color:var(--text-muted);font-size:13px"><span class="ico ico-sm ico-shield" style="color:var(--accent)"></span> Sem visitas neste período.</div></div>
         </div>
       </div>
 
@@ -1607,7 +1616,7 @@ body {
             <div><label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Domínio *</label><select class="ws-select" style="width:100%"><option>Selecione um domínio</option></select></div>
             <div><label style="font-size:13px;font-weight:600;display:block;margin-bottom:6px">Slug do link</label><input type="text" class="ws-select" placeholder="automático" style="width:100%"></div>
           </div>
-          <div style="margin-top:12px;padding:10px 14px;border-radius:var(--radius-sm);background:rgba(255,179,71,0.06);border:1px solid rgba(255,179,71,0.15);font-size:12px;color:var(--orange);display:flex;align-items:center;gap:8px">⚠ Você ainda não tem domínio ativo. <button class="btn-secondary" style="padding:6px 12px;font-size:11px;margin-left:auto;border-color:var(--orange);color:var(--orange)">Cadastrar domínio</button></div>
+          <div style="margin-top:12px;padding:10px 14px;border-radius:var(--radius-sm);background:rgba(255,179,71,0.06);border:1px solid rgba(255,179,71,0.15);font-size:12px;color:var(--orange);display:flex;align-items:center;gap:8px"><span class="ico ico-sm ico-bell" style="color:var(--orange)"></span> Você ainda não tem domínio ativo. <button class="btn-secondary" style="padding:6px 12px;font-size:11px;margin-left:auto;border-color:var(--orange);color:var(--orange)">Cadastrar domínio</button></div>
         </div>
 
         <!-- Network -->
@@ -1751,8 +1760,8 @@ body {
         <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
           <select class="ws-select" style="min-width:180px"><option>Todas as campanhas</option></select>
           <select class="ws-select" style="min-width:150px"><option>Todos os status</option><option>Liberada</option><option>Bloqueada</option></select>
-          <button class="btn-secondary" style="padding:8px 16px;font-size:12px">🔄 Recarregar</button>
-          <button class="btn-primary" style="padding:8px 16px;font-size:12px">🔽 Filtros</button>
+          <button class="btn-secondary" style="padding:8px 16px;font-size:12px"><span class="ico ico-sm ico-zap"></span> Recarregar</button>
+          <button class="btn-primary" style="padding:8px 16px;font-size:12px"><span class="ico ico-sm ico-search"></span> Filtros</button>
         </div>
         <div class="img-section" style="padding:0;overflow:hidden">
           <div style="display:grid;grid-template-columns:repeat(9,1fr);padding:14px 20px;border-bottom:1px solid var(--border);font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.5px">
@@ -2325,7 +2334,7 @@ function textCopy() {
   if (!output.value) return;
   navigator.clipboard.writeText(output.value).then(() => {
     const btn = document.getElementById('text-copy-btn');
-    btn.textContent = '✅ Copiado!';
+    btn.innerHTML = '<span class="ico ico-sm ico-shield"></span> Copiado!';
     setTimeout(() => btn.innerHTML = '<span class="ico ico-sm ico-copy"></span> Copiar texto', 2000);
   });
 }
